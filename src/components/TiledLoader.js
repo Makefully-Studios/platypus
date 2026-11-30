@@ -920,7 +920,7 @@ export default createComponentClass(/** @lends platypus.components.TiledLoader.p
                 }
             }
 
-            if ((!this.separateTiles) && (combineRenderLayer?.parallaxX ?? 1) === parallaxX && (combineRenderLayer?.parallaxY ?? 1) === parallaxY && (combineRenderLayer?.tileHeight === tHeight) && (combineRenderLayer?.tileWidth === tWidth) && (combineRenderLayer?.columns === width) && (combineRenderLayer?.rows === height)) {
+            if (renderTiles && (!this.separateTiles) && (combineRenderLayer?.parallaxX ?? 1) === parallaxX && (combineRenderLayer?.parallaxY ?? 1) === parallaxY && (combineRenderLayer?.tileHeight === tHeight) && (combineRenderLayer?.tileWidth === tWidth) && (combineRenderLayer?.columns === width) && (combineRenderLayer?.rows === height)) {
                 combineRenderLayer.triggerEvent('add-tiles', renderTiles);
                 combineRenderLayer.triggerEvent('add-collision-tiles', collisionTiles);
 
@@ -1235,8 +1235,9 @@ export default createComponentClass(/** @lends platypus.components.TiledLoader.p
                             entityPositionX = getProperty(layerProperties, 'entityPositionX') ?? this.entityPositionX,
                             entityPositionY = getProperty(layerProperties, 'entityPositionY') ?? this.entityPositionY,
                             {flipX = 1, flipY = 1, height, point, polygon, polyline, rotation, width, x, y} = object,
-                            angle = (rotation) / 180 * Math.PI,
-                            tiledLoaderOffset = Vector.setUp(width / 2 * POSITIONS[entityPositionX] * flipX, height / 2 * POSITIONS[entityPositionY] * flipY).rotate(angle),
+                            sized = !point && width && height,
+                            angle = ((rotation || 0) / 180) * Math.PI,
+                            tiledLoaderOffset = Vector.setUp((sized ? width : 0) / 2 * POSITIONS[entityPositionX] * flipX, (sized ? height : 0) / 2 * POSITIONS[entityPositionY] * flipY).rotate(angle),
                             entityLocation = Vector.setUp(mapOffsetX + x, mapOffsetY + y).addVector(tiledLoaderOffset),
                             {type: entityType, properties} = entityData,
                             entityPackage = {

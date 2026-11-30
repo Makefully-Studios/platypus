@@ -4,15 +4,9 @@ import Data from '../Data.js';
 import {Sound, filters} from '@pixi/sound';
 import StateMap from '../StateMap.js';
 import createComponentClass from '../factory.js';
+import formatPath from '../utils/formatAudioPath.js';
 
 const
-    formatPath = (path) => {
-        if (/\.(mp3|webm|weba|ogg|wav|m4a)(\?.*)?$/i.test(path)) {
-            return path;
-        }
-
-        return `${path}.mp3`;
-    },
     defaultSettings = {
         interrupt: 0,
         delay: 0,

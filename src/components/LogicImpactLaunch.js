@@ -50,7 +50,7 @@ export default (function () {
              * @type string
              * @default "stunned"
              */
-             state: "stunned"
+            state: "stunned"
         },
         
         /**
@@ -62,15 +62,19 @@ export default (function () {
          * @listens platypus.Entity#component-added
          * @listens platypus.Entity#handle-logic
          * @listens platypus.Entity#hit-solid
+         * @listens platypus.Entity#impact-launch
          */
-        initialize: function (definition) {
-            this.stunState = definition.state || "stunned";
+        initialize: function () {
+            // `state` is also the entity StateMap; keep the stun flag name separately.
+            this.stunState = this.state || "stunned";
             
             this.flipX = this.flipX ? -1 : 1;
             this.flipY = this.flipY ? -1 : 1;
 
             this.justJumped = false;
             this.stunned = false;
+            this.direction = null;
+            this.vector = Vector.setUp();
             
             this.state = this.owner.state;
             this.state.set('impact', false);
@@ -79,54 +83,50 @@ export default (function () {
         
         events: {
             "component-added": function (component) {
-                if (component === this) {
-                    if (!this.owner.addMover) {
-                        platypus.debug.warn('The "LogicDirectionalMovement" component requires a "Mover" component to function correctly.');
-                        return;
-                    }
-
-                    this.direction = this.owner.addMover({
-                        velocity: [0, 0, 0],
-                        orient: false
-                    }).velocity;
-                    this.vector = Vector.setUp();
+                if (this.direction) {
+                    return;
                 }
+
+                // Attach when this component or Mover lands — entity order varies.
+                if (component !== this && component.type !== 'Mover') {
+                    return;
+                }
+
+                this.attachMover(component === this);
             },
 
             "handle-logic": function () {
                 this.state.set('impact', this.justJumped);
                 this.state.set(this.stunState, this.stunned);
 
-                if (this.justJumped) {
+                if (!this.justJumped) {
+                    return;
+                }
+
+                if (this.direction) {
                     this.direction.setVector(this.vector);
-                    this.justJumped = false;
                     this.stunned = true;
                 }
+                this.justJumped = false;
             },
             
-            "impact-launch": function ({entity, x, y}) {
-                if (!this.stunned) {
-                    const
-                        {owner, vector} = this,
-                        dx = entity ? entity.x - owner.x : x,
-                        dy = entity ? entity.y - owner.y : y;
-
-                    this.justJumped = true;
-                    if (dx >= 0) {
-                        vector.x = this.accelerationX;
-                    } else if (dx < 0) {
-                        vector.x = this.accelerationX * this.flipX;
-                    }
-                    if (dy >= 0) {
-                        vector.y = this.accelerationY;
-                    } else if (dy < 0) {
-                        vector.y = this.accelerationY * this.flipY;
-                    }
+            "impact-launch": function ({entity, x, y} = {}) {
+                if (this.stunned) {
+                    return;
                 }
+
+                const
+                    {owner, vector} = this,
+                    dx = entity ? entity.x - owner.x : x,
+                    dy = entity ? entity.y - owner.y : y;
+
+                this.justJumped = true;
+                vector.x = dx < 0 ? this.accelerationX * this.flipX : this.accelerationX;
+                vector.y = dy < 0 ? this.accelerationY * this.flipY : this.accelerationY;
             },
             
             "hit-solid": function (collisionInfo) {
-                if (this.stunned && (collisionInfo.y > 0)) {
+                if (this.stunned && this.direction && collisionInfo.y > 0) {
                     this.direction.x = 0;
                     this.direction.y = 0;
                     this.stunned = false;
@@ -135,8 +135,24 @@ export default (function () {
         },
         
         methods: {
+            attachMover: function (warnIfMissing) {
+                if (!this.owner.addMover) {
+                    if (warnIfMissing) {
+                        platypus.debug.warn('The "LogicImpactLaunch" component requires a "Mover" component to function correctly.');
+                    }
+                    return;
+                }
+
+                this.direction = this.owner.addMover({
+                    velocity: [0, 0, 0],
+                    orient: false
+                }).velocity;
+            },
+
             destroy: function () {
-                this.vector.recycle();
+                this.vector?.recycle();
+                this.vector = null;
+                this.direction = null;
                 this.state = null;
             }
         }

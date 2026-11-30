@@ -503,11 +503,15 @@ export default createComponentClass(/** @lends platypus.components.CollisionBasi
             shapes = this.shapes;
         } else if (this.shapeType === 'circle') {
             const
-                shapeRadius = radius || (((width || 0) + (height || 0)) / 4);
+                shapeRadius = radius || (((width || 0) + (height || 0)) / 4),
+                // Prefer an explicit registration; Number.isFinite rejects null/undefined/NaN
+                // (unlike isNaN(null) === false), which used to pin the circle's corner.
+                circleRegX = Number.isFinite(this.regX) ? this.regX : shapeRadius,
+                circleRegY = Number.isFinite(this.regY) ? this.regY : shapeRadius;
 
             shapes = [{
-                regX: (isNaN(regX) ? shapeRadius : regX) - (marginRight - marginLeft) / 2,
-                regY: (isNaN(regY) ? shapeRadius : regY) - (marginBottom - marginTop) / 2,
+                regX: circleRegX - (marginRight - marginLeft) / 2,
+                regY: circleRegY - (marginBottom - marginTop) / 2,
                 radius: shapeRadius,
                 type: this.shapeType
             }];

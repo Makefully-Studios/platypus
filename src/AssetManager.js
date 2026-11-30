@@ -16,6 +16,21 @@ import {isAudioSrc, loadSoundAsset} from './utils/loadSoundAsset.js';
 
 const
     fn = /^(?:\w+:\/{2}\w+(?:\.\w+)*\/?)?(?:[\/.]*?(?:[^?]+)?\/)?(?:([^\/?]+?)(?:\.(\w+|{\w+(?:,\w+)*}))?)(?:\?\S*)?$/,
+    /**
+     * Unwrap audio-map clip refs (`'id'`, `['id']`, `{sound:'id'}`) to a path/alias string.
+     */
+    normalizeAssetRef = function (path) {
+        let value = path;
+
+        if (Array.isArray(value)) {
+            value = value[0];
+        }
+        if (value && typeof value === 'object') {
+            value = value.soundId ?? value.sound ?? value.src ?? value.alias ?? value.id ?? '';
+        }
+
+        return value;
+    },
     formatAsset = function (asset) { //TODO: Make this behavior less opaque.
         const
             path = asset.src ?? asset,
@@ -116,9 +131,15 @@ export default class AssetManager {
      * @return {String} Returns alias generated from path.
      */
     getFileId (path) {
-        const match = path.match(fn);
+        const value = normalizeAssetRef(path);
 
-        return match ? match[1] : path;
+        if (typeof value !== 'string') {
+            return String(value ?? '');
+        }
+
+        const match = value.match(fn);
+
+        return match ? match[1] : value;
     }
 
     /**
