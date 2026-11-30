@@ -102,8 +102,15 @@ When `package.json` **version** changes on `main`, [.github/workflows/release.ym
 
 ## Platypus in action
 
-* Ready Jet GO! [Mission Earth](https://pbskids.org/readyjetgo/games/mission/index.html)
+* Ready Jet GO! [Mission Earth](https://pbskids.org/games/play/mission-earth/23557)
 * Wild Kratts [Monkey Mayhem](https://pbskids.org/wildkratts/games/monkey-mayhem/)
+* Wild Kratts [Amazin' Amazon](https://pbskids.org/games/play/amazin-amazon/104704)
+* Dinosaur Train [Fossil Finder](https://pbskids.org/games/play/fossil-finder/84)
+* Dinosaur Train [Station Race](https://pbskids.org/games/play/station-race/85)
+* Alma's Way [Alma Dominoes](https://pbskids.org/games/play/alma-dominoes/1679821)
+* Alma's Way [Alma Train](https://pbskids.org/games/play/alma-train-game/672538)
+* Alma's Way [Boom Boom Bah](https://pbskids.org/games/play/boom-boom-bah/806275)
+* Alma's Way [Alma on the Case!](https://pbskids.org/games/play/alma-on-the-case/1603521)
 
 ***
 
