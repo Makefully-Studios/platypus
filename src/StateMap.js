@@ -157,7 +157,12 @@ Object.defineProperty(proto, 'updateFromString', {
 Object.defineProperty(proto, 'update', {
     value: function (newState) {
         const
-            {keys} = newState;
+            keys = newState?.keys;
+
+        if (!keys) {
+            return false;
+        }
+
         let i = keys.length,
             changed = false;
         

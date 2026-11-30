@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.4.7] - 2026-11-30
+
+### Fixed
+
+- **LogicImpactLaunch:** Allocate the launch vector up front; attach to `Mover` regardless of component order. Destroy is safe when Mover was never present.
+- **ComponentSwitcher:** `getAssetList` reads `componentMap` (fixes undeclared `map`). Switch queue stores event names. `add` accepts component class references.
+- **cloneDefinition:** Deep-clones plain data; passes functions/classes through instead of throwing via `structuredClone`.
+- **AssetManager.getFileId:** Normalizes clip objects/arrays before path matching.
+- **Game.loadScene:** Retains next-scene assets before unloading the previous scene so shared keys (e.g. looping `AudioMusic`) survive the handoff. Records `currentScene.id` for pre-4 callers.
+- **Audio paths:** Shared `formatAudioPath` skips non-strings and paths that already include `/` or a known extension (`mp3|webm|weba|ogg|wav|m4a`).
+- **TiledLoader:** Keep collision layers out of render merges; treat missing rotation as 0; zero-size tile objects keep entity collision size.
+- **HandlerCamera:** Refresh the viewport when the world attaches; defer transform until the world exists.
+- **StateMap.update:** Ignore a missing/null state argument.
+- **CollisionBasic:** Non-finite circle registration falls back to centering on the entity.
+
 ## [4.4.6] - 2026-11-24
 
 ### Fixed

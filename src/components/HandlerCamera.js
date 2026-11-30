@@ -294,6 +294,9 @@ export default createComponentClass(/** @lends platypus.components.Camera.protot
         "render-world": function (data) {
             this.world = data.world;
             this.container.addChild(this.world);
+            // The world can be attached after an earlier tick already consumed
+            // viewportUpdate, which left this container hidden.
+            this.viewportUpdate = true;
         },
         
         "child-entity-added": function (entity) {
@@ -937,6 +940,10 @@ export default createComponentClass(/** @lends platypus.components.Camera.protot
                 );
             
             if (viewportUpdate) {
+                // Keep the flag set so a later tick can apply once the world exists.
+                if (!world) {
+                    return;
+                }
                 this.viewportUpdate = false;
                 this.stationary = false;
                 

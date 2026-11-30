@@ -8,15 +8,9 @@
 /* global platypus */
 import {arrayCache, greenSplice} from '../utils/array.js';
 import createComponentClass from '../factory.js';
+import formatPath from '../utils/formatAudioPath.js';
 
 const
-    formatPath = (path) => {
-        if (/\.(mp3|webm|weba|ogg|wav|m4a)(\?.*)?$/i.test(path)) {
-            return path;
-        }
-
-        return `${path}.mp3`;
-    },
     activeTracks = {}; // List of actively-playing tracks.
 
 export default createComponentClass(/** @lends platypus.components.AudioMusic.prototype */{

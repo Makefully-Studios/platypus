@@ -2,6 +2,20 @@
 import {arrayCache, union} from '../utils/array.js';
 import createComponentClass from '../factory.js';
 
+const
+    asList = (value) => (Array.isArray(value) ? value : value ? [value] : []),
+    resolveComponent = (spec) => {
+        if (typeof spec === 'function') {
+            return {ComponentClass: spec, definition: {}};
+        }
+
+        const
+            type = spec?.type,
+            ComponentClass = typeof type === 'function' ? type : platypus.components[type];
+
+        return {ComponentClass, definition: spec || {}};
+    };
+
 export default createComponentClass(/** @lends platypus.components.ComponentSwitcher.prototype */{
     id: 'ComponentSwitcher',
     
@@ -63,9 +77,9 @@ export default createComponentClass(/** @lends platypus.components.ComponentSwit
                 const
                     key = keys[i];
 
-                // Message(s) listed by `componentMap` will add or remove components.
-                this.addEventListener(key, (event) => {
-                    switches.push(event);
+                // Queue by event *name* — switch lookups are keyed by componentMap keys.
+                this.addEventListener(key, () => {
+                    switches.push(key);
                 });
             }
         }
@@ -73,48 +87,45 @@ export default createComponentClass(/** @lends platypus.components.ComponentSwit
     
     events: {
         "prepare-logic": function () {
-            if (this.switches.length) {
-                for (let i = 0; i < this.switches.length; i++) {
-                    this.switchComponents(this.componentMap[this.switches[i]]);
-                }
-                this.switches.length = 0;
+            if (!this.switches.length) {
+                return;
             }
+
+            for (let i = 0; i < this.switches.length; i++) {
+                this.switchComponents(this.componentMap[this.switches[i]]);
+            }
+            this.switches.length = 0;
         }
     },
     
     methods: {
         switchComponents: function (definition) {
+            if (!definition) {
+                return;
+            }
+
             const
                 owner = this.owner,
                 components = owner.components,
-                remove = definition.remove,
-                add = definition.add;
+                remove = asList(definition.remove),
+                add = asList(definition.add);
                 
-            if (remove) {
-                if (!Array.isArray(remove)) {
-                    for (let i = components.length - 1; i > -1; i--) {
-                        if (components[i].type === remove) {
-                            owner.removeComponent(components[i]);
-                        }
-                    }
-                } else {
-                    for (let i = 0; i < remove.length; i++) {
-                        for (let j = components.length - 1; j > -1; j--) {
-                            if (components[j].type === remove[i]) {
-                                owner.removeComponent(components[j]);
-                            }
-                        }
+            for (let i = 0; i < remove.length; i++) {
+                const type = remove[i];
+
+                for (let j = components.length - 1; j > -1; j--) {
+                    if (components[j].type === type) {
+                        owner.removeComponent(components[j]);
                     }
                 }
             }
 
-            if (add) {
-                if (!Array.isArray(add)) {
-                    owner.addComponent(new platypus.components[add.type](owner, add));
-                } else {
-                    for (let i = 0; i < add.length; i++) {
-                        owner.addComponent(new platypus.components[add[i].type](owner, add[i]));
-                    }
+            for (let i = 0; i < add.length; i++) {
+                const
+                    {ComponentClass, definition: spec} = resolveComponent(add[i]);
+
+                if (ComponentClass) {
+                    owner.addComponent(new ComponentClass(owner, spec));
                 }
             }
             
@@ -144,26 +155,28 @@ export default createComponentClass(/** @lends platypus.components.ComponentSwit
             componentMap = def?.componentMap ?? props?.componentMap ?? defaultProps?.componentMap,
             assets = arrayCache.setUp();
         
-        if (componentMap) {
+        if (!componentMap) {
+            return assets;
+        }
+
+        const
+            keys = Object.keys(componentMap),
+            {length} = keys;
+
+        for (let i = 0; i < length; i++) {
             const
-                keys = Object.keys(componentMap),
-                {length} = keys;
+                adds = asList(componentMap[keys[i]]?.add);
 
-            for (let i = 0; i < length; i++) {
+            for (let j = 0; j < adds.length; j++) {
                 const
-                    adds = map[keys[i]].add;
+                    {ComponentClass, definition} = resolveComponent(adds[j]);
 
-                for (let j = 0; j < adds.length; j++) {
+                if (ComponentClass?.getAssetList) {
                     const
-                        component = platypus.components[adds[j].type];
-
-                    if (component) {
-                        const
-                            arr = component.getAssetList(adds[j], props, defaultProps);
-                            
-                        union(assets, arr);
-                        arrayCache.recycle(arr);
-                    }
+                        arr = ComponentClass.getAssetList(definition, props, defaultProps);
+                        
+                    union(assets, arr);
+                    arrayCache.recycle(arr);
                 }
             }
         }

@@ -45,6 +45,75 @@ const
             return;
         }
         sound.resumeAll();
+    },
+    createProgressHandler = (game, progressIdOrFunction) => {
+        if (!progressIdOrFunction) {
+            return null;
+        }
+        if (typeof progressIdOrFunction === 'function') {
+            return progressIdOrFunction;
+        }
+
+        return function (progress, ratio) {
+            progress.progress = ratio;
+            game.triggerOnChildren('load-progress', progress);
+        }.bind(null, Data.setUp(
+            'id', progressIdOrFunction,
+            'progress', 0
+        ));
+    },
+    resolveLayerDefinition = (game, layer) => {
+        const id = layer ? layer.type || layer : null;
+
+        if (!id) {
+            return null;
+        }
+        if (typeof id !== 'string') {
+            return layer;
+        }
+        return game.settings.entities[id] || null;
+    },
+    /**
+     * Flatten asset lists for a set of scene layers so callers can retain refs
+     * across an unload/load handoff (e.g. shared AudioMusic keys).
+     */
+    collectLayerAssets = (game, layers, data) => {
+        const
+            layerList = Array.isArray(layers) ? layers : arrayCache.setUp(layers),
+            assets = arrayCache.setUp();
+
+        for (let i = 0; i < layerList.length; i++) {
+            const
+                layer = layerList[i],
+                layerDefinition = resolveLayerDefinition(game, layer);
+
+            if (!layerDefinition) {
+                continue;
+            }
+
+            const
+                merged = {
+                    ...layerDefinition,
+                    preload: [
+                        ...layerDefinition?.preload ?? [],
+                        ...layer?.preload ?? []
+                    ]
+                },
+                props = Data.setUp((layer && layer.type && layer.properties) || null),
+                list = Entity.getAssetList(merged, props, data);
+
+            for (let j = 0; j < list.length; j++) {
+                assets.push(list[j]);
+            }
+            arrayCache.recycle(list);
+            props.recycle();
+        }
+
+        if (!Array.isArray(layers)) {
+            arrayCache.recycle(layerList);
+        }
+
+        return assets;
     };
 
 const
@@ -556,12 +625,14 @@ class Game extends Messenger {
      * @param data {Object} A list of key/value pairs describing options or settings for the loading scene.
      * @param isScene {Boolean} Whether the layers from a previous scene should be replaced by these layers.
      * @param progressIdOrFunction {String|Function} Whether to report progress. A string sets the id of progress events whereas a function is called directly with progress.
+     * @param options {Object} Optional loader options.
+     * @param options.releaseRetainedAssets {Array} Temp asset retains from loadScene; released after this load takes its own refs.
      * @fires platypus.Entity#layer-unloaded
      * @fires platypus.Entity#unload-layer
      * @fires platypus.Entity#layer-loaded
      * @fires platypus.Entity#layer-live
     **/
-    load (layerId, data, isScene, progressIdOrFunction) {
+    load (layerId, data, isScene, progressIdOrFunction, options = {}) {
         this.loadingQueue.push(layerId);
         // Delay load so it doesn't begin a scene mid-tick.
         this.loading.push(() => {
@@ -570,21 +641,17 @@ class Game extends Messenger {
                 assets = arrayCache.setUp(),
                 properties = arrayCache.setUp(),
                 getDefinition = (layer) => {
-                    const id = layer ? layer.type || layer : null;
+                    const
+                        id = layer ? layer.type || layer : null,
+                        layerDefinition = resolveLayerDefinition(this, layer);
 
-                    let layerDefinition = null;
-                    
                     if (!id) {
                         platypus.debug.warn('Game: A layer id or layer definition must be provided to load a layer.');
                         return null;
-                    } else if (typeof id === 'string') {
-                        if (!this.settings.entities[id]) {
-                            platypus.debug.warn('Game: A layer with the id "' + id + '" has not been defined in the game settings.');
-                            return null;
-                        }
-                        layerDefinition = this.settings.entities[id];
-                    } else {
-                        layerDefinition = layer;
+                    }
+                    if (typeof id === 'string' && !layerDefinition) {
+                        platypus.debug.warn('Game: A layer with the id "' + id + '" has not been defined in the game settings.');
+                        return null;
                     }
 
                     return layerDefinition;
@@ -685,13 +752,7 @@ class Game extends Messenger {
                         }
                     });
                 },
-                progressHandler = progressIdOrFunction ? ((typeof progressIdOrFunction === 'string') ? function (progress, ratio) {
-                    progress.progress = ratio;
-                    this.triggerOnChildren('load-progress', progress);
-                }.bind(this, Data.setUp(
-                    'id', progressIdOrFunction,
-                    'progress', 0
-                )) : progressIdOrFunction) : null;
+                progressHandler = createProgressHandler(this, progressIdOrFunction);
 
             for (let i = 0; i < layers.length; i++) {
                 const
@@ -710,6 +771,12 @@ class Game extends Messenger {
             }
 
             loadAssets(layers, properties, data, assets, progressHandler, async () => {
+                // Drop loadScene retains once this load has taken its own refs.
+                if (options.releaseRetainedAssets) {
+                    platypus.assetCache.unload(options.releaseRetainedAssets);
+                    arrayCache.recycle(options.releaseRetainedAssets);
+                }
+
                 await Promise.all([new Promise ((resolve) => {
                     const
                         queue = this.loadingQueue,
@@ -757,16 +824,27 @@ class Game extends Messenger {
     /**
      * Loads a scene.
      *
+     * Retains the next scene's assets before unloading the previous one so shared
+     * keys (e.g. looping AudioMusic) keep a live ref across the handoff. `load`
+     * then takes its own refs and releases the temporary retain.
+     *
      * @param layersOrId {Array|Object|String} The list of layers, an object with a `layers` Array property, or scene id to load.
      * @param data {Object} A list of key/value pairs describing options or settings for the loading scene.
      * @param progressIdOrFunction {String|Function} Whether to report progress. A string sets the id of progress events whereas a function is called directly with progress.
      **/
     loadScene (layersOrId, data, progressIdOrFunction = 'scene') {
-        const sceneLayers = this.sceneLayers;
+        const
+            sceneId = typeof layersOrId === 'string' ? layersOrId : layersOrId?.id,
+            sceneLayers = this.sceneLayers;
         let layers = layersOrId;
-        
+
+        // Pre-4 game code reads platypus.game.currentScene.id.
+        if (sceneId) {
+            this.currentScene = {id: sceneId};
+        }
+
         if (typeof layers === 'string') {
-            layers = this.settings.scenes && this.settings.scenes[layers];
+            layers = this.settings.scenes?.[layers];
         }
 
         if (!layers) {
@@ -777,12 +855,28 @@ class Game extends Messenger {
         if (layers.layers) { // Object containing a list of layers.
             layers = layers.layers;
         }
-        
-        while (sceneLayers.length) {
-            this.unload(sceneLayers[0]);
-        }
 
-        this.load(layers, data, true, progressIdOrFunction);
+        const
+            retainedAssets = collectLayerAssets(this, layers, data),
+            beginSceneLoad = () => {
+                while (sceneLayers.length) {
+                    this.unload(sceneLayers[0]);
+                }
+
+                this.load(layers, data, true, progressIdOrFunction, {
+                    releaseRetainedAssets: retainedAssets
+                });
+            };
+
+        if (retainedAssets.length) {
+            platypus.assetCache.load(
+                retainedAssets,
+                createProgressHandler(this, progressIdOrFunction),
+                beginSceneLoad
+            );
+        } else {
+            beginSceneLoad();
+        }
     }
     
     /**
