@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.4.10] - 2026-12-01
+
+### Fixed
+
+- **LogicPacingPlatform:** Coerce Tiled string props (`angle`, `distance`, `period`, `startPos`) to numbers so `offset + startPos` cannot concatenate into `NaN` positions (missing moving platforms).
+
 ## [4.4.9] - 2026-12-01
 
 ### Fixed
