@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.4.9] - 2026-12-01
+
+### Fixed
+
+- **TiledLoader:** Zero-size non-point tile objects no longer overwrite entity `width`/`height` (or registration half-extents). Completes the 4.4.7 sized guard so heroes and other Tiled-spawned entities keep their definition collision size.
+
 ## [4.4.8] - 2026-11-30
 
 ### Fixed
@@ -23,7 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **AssetManager.getFileId:** Normalizes clip objects/arrays before path matching.
 - **Game.loadScene:** Retains next-scene assets before unloading the previous scene so shared keys (e.g. looping `AudioMusic`) survive the handoff. Records `currentScene.id` for pre-4 callers.
 - **Audio paths:** Shared `formatAudioPath` skips non-strings and paths that already include `/` or a known extension (`mp3|webm|weba|ogg|wav|m4a`).
-- **TiledLoader:** Keep collision layers out of render merges; treat missing rotation as 0; zero-size tile objects keep entity collision size.
+- **TiledLoader:** Keep collision layers out of render merges; treat missing rotation as 0; begin zero-size tile object offset guard (completed in 4.4.9).
 - **HandlerCamera:** Refresh the viewport when the world attaches; defer transform until the world exists.
 - **StateMap.update:** Ignore a missing/null state argument.
 - **CollisionBasic:** Non-finite circle registration falls back to centering on the entity.

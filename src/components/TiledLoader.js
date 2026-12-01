@@ -1245,8 +1245,10 @@ export default createComponentClass(/** @lends platypus.components.TiledLoader.p
                             },
                             entityDefinition = platypus.game.settings.entities[entityType],
                             entityDefProps = entityDefinition?.properties ?? null,
-                            hh = (point ? (entityDefProps?.height ?? 0) * (1 + POSITIONS[entityPositionY]) : height) / 2,
-                            hw = (point ? (entityDefProps?.width ?? 0) * (1 + POSITIONS[entityPositionX]) : width) / 2,
+                            // Zero-size non-point tile objects (common Tiled export) must use the
+                            // entity definition size — same rule as `sized` for offsets below.
+                            hh = (sized ? height : (entityDefProps?.height ?? 0) * (1 + POSITIONS[entityPositionY])) / 2,
+                            hw = (sized ? width : (entityDefProps?.width ?? 0) * (1 + POSITIONS[entityPositionX])) / 2,
                             registrationPoint = Vector.setUp(tiledLoaderOffset).add(hw, hh),
                             addShape = (shape, properties) => {
                                 if (!properties.shapes) {
@@ -1320,7 +1322,7 @@ export default createComponentClass(/** @lends platypus.components.TiledLoader.p
                                 properties.rotation = rotation;
                             }
                         } else {
-                            if (!point) {
+                            if (sized) {
                                 properties.width = width;
                                 properties.height = height;
                             }
