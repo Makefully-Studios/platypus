@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.4.8] - 2026-11-30
+
+### Fixed
+
+- **Game.loadScene progress:** `createProgressHandler` accepts a 0–1 ratio (or Pixi progress object) without relying on `Function.prototype.bind` argument preloading, so load-progress payloads stay defined.
+
 ## [4.4.7] - 2026-11-30
 
 ### Fixed
