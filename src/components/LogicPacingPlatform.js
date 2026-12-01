@@ -33,13 +33,21 @@ export default (function () {
          * @listens platypus.Entity#handle-logic
          */
         initialize: function (definition) {
-            this.ang      = this.owner.angle      || definition.angle     || 0; //PI/2 makes it go down first
-            this.dist     = this.owner.distance || definition.distance || 128; //Distance in pixels
+            const
+                // Tiled often exports these as strings; `offset + startPos` must not concatenate.
+                numberOr = (value, fallback) => {
+                    const n = Number(value);
+
+                    return Number.isFinite(n) ? n : fallback;
+                };
+
+            this.ang      = numberOr(this.owner.angle ?? definition.angle, 0); // PI/2 makes it go down first
+            this.dist     = numberOr(this.owner.distance ?? definition.distance, 128); // Distance in pixels
             this.dX       = this.dist * Math.cos(this.ang);
             this.dY       = this.dist * Math.sin(this.ang);
-            this.period   = this.owner.period    || definition.period     || 4000;
+            this.period   = numberOr(this.owner.period ?? definition.period, 4000);
             this.time     = 0;
-            this.startPos = this.owner.startPos || definition.startPos || 0; //PI/2 and -PI/2 will put you at the extremes
+            this.startPos = numberOr(this.owner.startPos ?? definition.startPos, 0); // PI/2 and -PI/2 will put you at the extremes
             this.offset   = 0;
             this.originX  = this.owner.x;
             this.originY  = this.owner.y;
