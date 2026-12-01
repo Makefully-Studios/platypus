@@ -54,13 +54,18 @@ const
             return progressIdOrFunction;
         }
 
-        return function (progress, ratio) {
-            progress.progress = ratio;
-            game.triggerOnChildren('load-progress', progress);
-        }.bind(null, Data.setUp(
+        // AssetManager / Pixi call this with a 0–1 ratio. Keep a stable progress payload.
+        const progress = Data.setUp(
             'id', progressIdOrFunction,
             'progress', 0
-        ));
+        );
+
+        return (ratio) => {
+            const value = typeof ratio === 'number' ? ratio : (ratio?.progress ?? 0);
+
+            progress.progress = value;
+            game.triggerOnChildren('load-progress', progress);
+        };
     },
     resolveLayerDefinition = (game, layer) => {
         const id = layer ? layer.type || layer : null;
