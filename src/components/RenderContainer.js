@@ -311,6 +311,8 @@ export default createComponentClass(/** @lends platypus.components.RenderContain
         if (this.rotate === true) {
             this.rotate = 'rotation';
             platypus.debug.warn('RenderContainer: Boolean values for the "rotate" property has been deprecated. Use "rotation", "orientationMatrix", or "" to specify the source of rotation for the render container. This property defaults to "rotation".');
+        } else if (this.rotate === false) {
+            this.rotate = '';
         }
 
         this.parentContainer = null;
@@ -615,18 +617,26 @@ export default createComponentClass(/** @lends platypus.components.RenderContain
             if (!this.cache) {
                 const
                     {parent, x, y} = this.owner;
-                let container = newContainer === true ? parent.worldContainer : newContainer?.container ?? newContainer ?? parent.worldContainer;
+                let container = newContainer === true ? parent?.worldContainer : newContainer?.container ?? newContainer ?? parent?.worldContainer;
 
                 if (typeof newContainer === "string") {
                     const
-                        otherEntity = parent.getEntityById(newContainer);
+                        otherEntity = parent?.getEntityById?.(newContainer);
 
                     container = otherEntity?.container;
                     if (!container) {
                         //Didn't find group.
                         platypus.debug.warn(`Trying to add to non-existent entity "${newContainer}", added to World container instead.`);
-                        container = parent.worldContainer;
+                        container = parent?.worldContainer;
                     }
+                }
+
+                if (!container) {
+                    platypus.debug.warn(`RenderContainer: "${this.owner.type}" has no parent worldContainer yet; deferring render attach.`);
+                    if (parent?.on) {
+                        parent.on('load', () => this.addToParentContainer(newContainer));
+                    }
+                    return;
                 }
 
                 if (container instanceof Entity) { // wait for entity to get a container.
