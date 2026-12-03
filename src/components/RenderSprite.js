@@ -190,6 +190,16 @@ export default createComponentClass(/** @lends platypus.components.RenderSprite.
         flip: false,
 
         /**
+         * Optional. What field this object should use to rotate. Pass through to RenderContainer.
+         * Use `""` or `false` when rotation should drive mirroring/flipping only (no container spin).
+         *
+         * @property rotate
+         * @type String|Boolean
+         * @default 'rotation'
+         */
+        rotate: 'rotation',
+
+        /**
          * Optional. Whether this object is visible or not. To change the visible value dynamically set this.owner.state.visible to true or false.
          *
          * @property visible
@@ -408,6 +418,7 @@ export default createComponentClass(/** @lends platypus.components.RenderSprite.
                         'mask', this.mask,
                         'mirror', this.mirror,
                         'flip', this.flip,
+                        'rotate', this.rotate,
                         'visible', this.visible,
                         'cache', this.cache,
                         'ignoreOpacity', this.ignoreOpacity,

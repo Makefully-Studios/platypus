@@ -9,6 +9,7 @@
 
 import AssetManager from './AssetManager.js';
 import {Debugger} from 'springroll';
+import Entity from './Entity.js';
 import Game from './Game.js';
 import createComponentClass from './factory.js';
 import pkg from '../package.json';
@@ -28,8 +29,7 @@ export {default as CollisionShape} from './CollisionShape.js';
 export {default as Component} from './Component.js';
 export {default as Data} from './Data.js';
 export {default as DataMap} from './DataMap.js';
-export {default as Entity} from './Entity.js';
-export {default as Game} from './Game.js';
+export {Entity, Game};
 export {default as Messenger} from './Messenger.js';
 export {default as PIXIAnimation} from './PIXIAnimation.js';
 export {default as RandomSet} from './RandomSet.js';
@@ -44,7 +44,9 @@ export {default as defineEntity} from './defineEntity.js';
 const
     platypus = global.platypus = {
         createComponentClass,
-        components
+        components,
+        Entity,
+        Game
     },
     uagent    = navigator.userAgent.toLowerCase(),
     isIPod    = (uagent.search('ipod')    > -1),
@@ -153,8 +155,6 @@ platypus.assetCache = new AssetManager();
  * @static
  **/
 platypus.version = pkg.version;
-
-platypus.Game = Game;
 
 export {components};
 export default platypus;

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.4.11] - 2026-12-03
+
+### Fixed
+
+- **CollisionFilter:** Negated states (`"!invincible"`) use `substring(1)` instead of `substring[1]`, so invincibility and other `!state` filters actually gate collision events.
+- **RenderSprite:** Forwards `rotate` to `RenderContainer`, so `rotate: false` / `""` can mirror from `rotation` without also spinning the container (upside-down facing).
+- **RenderContainer:** Treats boolean `rotate: false` as no container rotation; defers attach when `parent.worldContainer` is missing instead of throwing.
+- **platypus.Entity / platypus.Game:** Expose constructors on the `platypus` global again for game code that constructs entities via `new platypus.Entity(...)`.
+
 ## [4.4.10] - 2026-12-01
 
 ### Fixed

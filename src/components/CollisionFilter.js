@@ -58,7 +58,7 @@ export default createComponentClass(/** @lends platypus.components.CollisionFilt
             const
                 {state, owner} = this,
                 negative = state[0] === '!',
-                resolveState = negative ? state.substring[1] : state,
+                resolveState = negative ? state.substring(1) : state,
                 resolveCollision = negative ? collideNeg : collidePos,
                 keys = Object.keys(collisions),
                 {length} = keys;
