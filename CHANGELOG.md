@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.4.12] - 2026-12-03
+
+### Fixed
+
+- **CollisionBasic:** `relocate-entity` accepts plain `{x,y[,z]}` (and arrays) in addition to Vectors, so AI hide/teleport payloads no longer crash via `setVector`.
+- **TiledLoader:** Zero-size tile objects copy definition `width`/`height` onto the instance so lazy-load AABBs and early property readers see real bounds.
+
 ## [4.4.11] - 2026-12-03
 
 ### Fixed

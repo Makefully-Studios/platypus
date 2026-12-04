@@ -668,10 +668,18 @@ export default createComponentClass(/** @lends platypus.components.CollisionBasi
                 this.move = null;
             }
             
+            // Accept Vector, array, or plain {x,y[,z]} (e.g. AI hide/teleport payloads).
             if (location.relative || relative) {
-                owner.position.setVector(owner.previousPosition).add(v);
+                owner.position.setVector(owner.previousPosition);
+                if (v instanceof Vector || v?.matrix) {
+                    owner.position.add(v);
+                } else if (typeof v?.x === 'number') {
+                    owner.position.add(v.x, v.y, v.z);
+                } else {
+                    owner.position.add(v);
+                }
             } else {
-                owner.position.setVector(v);
+                owner.position.set(v);
             }
 
             if (this.stuck) {
