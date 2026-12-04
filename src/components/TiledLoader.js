@@ -1325,6 +1325,15 @@ export default createComponentClass(/** @lends platypus.components.TiledLoader.p
                             if (sized) {
                                 properties.width = width;
                                 properties.height = height;
+                            } else if (entityDefProps) {
+                                // Zero-size tile objects need def size on the instance for
+                                // lazy-load AABBs (and anything else reading properties early).
+                                if (entityDefProps.width) {
+                                    properties.width = entityDefProps.width;
+                                }
+                                if (entityDefProps.height) {
+                                    properties.height = entityDefProps.height;
+                                }
                             }
                             properties.x = entityLocation.x;
                             properties.y = entityLocation.y;
