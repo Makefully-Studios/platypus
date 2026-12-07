@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.4.16] - 2026-12-07
+
+### Fixed
+
+- **HandlerController:** Also release held keys on `contextmenu`. Right-click can stop key repeats and swallow `keyup` while the game stays focused and unpaused (e.g. page chrome / feedback launcher), leaving movement stuck until a later blur.
+
 ## [4.4.15] - 2026-12-07
 
 ### Fixed
