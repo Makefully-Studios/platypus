@@ -33,9 +33,9 @@ v6.0.2 remembers `_loopRegionStart` and seeks inside that region on resume. That
 
 ## Workaround we shipped (Platypus)
 
-- Keep `sound.disableAutoPause = true` (app/SpringRoll owns pause).
-- On SpringRoll `state.pause`, call `audioContext.suspend()` / `resume()` instead of `sound.pauseAll()` / `resumeAll()` when WebAudio is active.
-- Fall back to `pauseAll`/`resumeAll` only for the HTML Audio legacy path.
+**Historical (≤4.4.12):** Keep `sound.disableAutoPause = true` (app/SpringRoll owns pause). On SpringRoll `state.pause`, call `audioContext.suspend()` / `resume()` instead of `sound.pauseAll()` / `resumeAll()` when WebAudio is active.
+
+**Current (≥4.4.13 + `@pixi/sound` ≥6.1.0):** Loop pause/resume is fixed upstream (#289 / #352). Use `sound.pauseAll()` / `resumeAll()` again; do **not** call `audioContext.suspend()` directly — sound 6.0.3+ resumes a non-`paused` context on the next tap (#349).
 
 ## Repro (pre-fix / rebuild path)
 

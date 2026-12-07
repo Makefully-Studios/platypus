@@ -1,6 +1,6 @@
 {
     "name": "@makefully/platypus",
-    "version": "4.4.12",
+    "version": "4.4.13",
     "description": "2D tile-based HTML5 game engine with a component-based entity model",
     "license": "BSD-3-Clause",
     "contributors": [
@@ -86,7 +86,7 @@
     },
     "peerDependencies": {
         "@esotericsoftware/spine-pixi-v8": "^4.3.13",
-        "@pixi/sound": "^6.0.2",
+        "@pixi/sound": "^6.1.0",
         "@tweenjs/tween.js": "^23.1.1",
         "pako": "^2.1.0",
         "pixi.js": "^8.1.5",
