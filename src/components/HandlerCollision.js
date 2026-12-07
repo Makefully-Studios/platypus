@@ -1,5 +1,5 @@
 import {arrayCache, greenSplice, union} from '../utils/array.js';
-import {JUMP_THROUGH_EPSILON, entitiesShareCollisionGroup, shouldSkipGroupedCarryAxis, shouldSkipJumpThroughFace} from '../utils/jumpThrough.js';
+import {JUMP_THROUGH_EPSILON, entitiesShareCollisionGroup, shouldSkipForeignCarrierHero, shouldSkipGroupedCarryAxis, shouldSkipJumpThroughFace} from '../utils/jumpThrough.js';
 import AABB from '../AABB.js';
 import CollisionData from '../CollisionData.js';
 import CollisionDataContainer from '../CollisionDataContainer.js';
@@ -620,6 +620,10 @@ export default createComponentClass(/** @lends platypus.components.HandlerCollis
                     const grouped = entitiesShareCollisionGroup(thisEntity, otherEntity);
 
                     if (otherEntity === thisEntity) {
+                        return false;
+                    } else if (!grouped && shouldSkipForeignCarrierHero(thisEntity, otherEntity)) {
+                        // Rider already on another carrier (chalk): don't let this
+                        // mover clamp against their hero-on-ledge feet.
                         return false;
                     } else if (!grouped && shouldSkipJumpThroughCollision(otherEntity, previousAABB, otherPrevAABB)) {
                         return false;
