@@ -102,8 +102,8 @@ const
     },
     /**
      * Broadcast a synthetic release for every held control. Used when the
-     * window/tab loses focus so keyup never arrives (iframe click-away, tab
-     * switch, mobile backgrounding).
+     * window/tab loses focus or a context menu opens so keyup never arrives
+     * (iframe click-away, tab switch, mobile backgrounding, right-click).
      */
     releaseHeldControls = function () {
         if (platypus.game) {
@@ -287,6 +287,8 @@ export default createComponentClass(/** @lends platypus.components.HandlerContro
             }.bind(platypus.game));
             // window.blur alone is flaky for iframe focus loss / mobile backgrounding.
             // Also release on pagehide and when the tab becomes hidden.
+            // contextmenu often swallows keyup while the game stays focused/unpaused
+            // (e.g. right-click on page chrome / Notefully launcher).
             window.addEventListener('blur', releaseHeldControls);
             window.addEventListener('pagehide', releaseHeldControls);
             document.addEventListener('visibilitychange', () => {
@@ -294,6 +296,7 @@ export default createComponentClass(/** @lends platypus.components.HandlerContro
                     releaseHeldControls();
                 }
             });
+            document.addEventListener('contextmenu', releaseHeldControls);
         }
     },
     events: {
