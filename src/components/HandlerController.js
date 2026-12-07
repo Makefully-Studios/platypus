@@ -82,7 +82,7 @@ const
         updatePrecedence(type);
 
         if (this.upOnBlur) {
-            this.upsToBlur.push(event.code);
+            this.upsToBlur.add(event.code);
         }
     },
     onUp = function (type, event) {
@@ -97,12 +97,17 @@ const
         updatePrecedence(type);
 
         if (this.upOnBlur) {
-            const
-                i = this.upsToBlur.indexOf(event.code);
-            
-            if (i >= 0) {
-                this.upsToBlur.splice(i, 1);
-            }
+            this.upsToBlur.delete(event.code);
+        }
+    },
+    /**
+     * Broadcast a synthetic release for every held control. Used when the
+     * window/tab loses focus so keyup never arrives (iframe click-away, tab
+     * switch, mobile backgrounding).
+     */
+    releaseHeldControls = function () {
+        if (platypus.game) {
+            platypus.game.triggerOnChildren('blur-control');
         }
     },
     onChange = function (type, event) {
@@ -216,7 +221,7 @@ export default createComponentClass(/** @lends platypus.components.HandlerContro
                 handler(event);
             };
 
-        this.upsToBlur = [];
+        this.upsToBlur = new Set();
 
         if (platypus.game.settings.debug || enableDefaultEvents === 'all') { // If this is a test build, leave in the browser key combinations so debug tools can be opened as expected.
             this.callbackKeyDown = wrapKeyboard(onDown.bind(this, 'keyboard'));
@@ -280,16 +285,22 @@ export default createComponentClass(/** @lends platypus.components.HandlerContro
                     delete detectInvalids[key];
                 }
             }.bind(platypus.game));
-            window.addEventListener('blur', () => {
-                platypus.game.triggerOnChildren('blur-control');
+            // window.blur alone is flaky for iframe focus loss / mobile backgrounding.
+            // Also release on pagehide and when the tab becomes hidden.
+            window.addEventListener('blur', releaseHeldControls);
+            window.addEventListener('pagehide', releaseHeldControls);
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'hidden') {
+                    releaseHeldControls();
+                }
             });
         }
     },
     events: {
         'blur-control': function (event) {
-            if (this.upOnBlur) {
+            if (this.upOnBlur && this.upsToBlur.size) {
                 this.upsToBlur.forEach((upToBlur) => this.triggerControlAction(upToBlur, 'up', event));
-                this.upsToBlur.length = 0;
+                this.upsToBlur.clear();
             }
         },
         'invalid-input': function (input) {
