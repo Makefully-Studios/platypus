@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.4.13] - 2026-12-07
+
+### Changed
+
+- **`@pixi/sound` peer:** Require `^6.1.0` (iOS resume-on-tap #349 / #278, loop pause/resume #352).
+- **Music / pause:** SpringRoll pause again uses `sound.pauseAll()` / `resumeAll()` instead of a raw `AudioContext.suspend()`. With sound 6.1, `context.paused` is the supported pause path; suspending the context directly is resumed on the next tap and fights intentional pause.
+
 ## [4.4.12] - 2026-12-03
 
 ### Fixed

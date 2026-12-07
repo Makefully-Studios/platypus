@@ -14,38 +14,15 @@ import TweenJS from '@tweenjs/tween.js';
 import VOPlayer from './VOPlayer.js';
 import sayHello from './sayHello.js';
 
-sound.disableAutoPause = true; // We manually handle pausing via Springroll Container events.
+// Springroll owns pause; keep @pixi/sound from also pausing on window blur.
+sound.disableAutoPause = true;
 
-/**
- * Pause/resume WebAudio without tearing down buffer sources.
- * `@pixi/sound` `pauseAll`/`resumeAll` stop and rebuild sources; on resume that path has
- * historically set `loopStart` to the playhead (pixijs/sound#275), so looping music collapses
- * to a short tail after tab blur/focus. Suspending the AudioContext keeps sources intact.
- * Falls back to pauseAll/resumeAll for the HTML Audio legacy path (no AudioContext).
+/*
+ * SpringRoll pause uses sound.pauseAll()/resumeAll() (not raw AudioContext.suspend):
+ * sound 6.1 sets context.paused so the next tap won't undo intentional pause, keeps
+ * loop regions (#275/#352), and recovers iOS interrupted contexts on gesture (#278/#349).
  */
 const
-    pauseSoundPlayback = () => {
-        if (!sound.useLegacy && sound.supported) {
-            const ctx = sound.context.audioContext;
-
-            if (ctx.state === 'running') {
-                ctx.suspend();
-            }
-            return;
-        }
-        sound.pauseAll();
-    },
-    resumeSoundPlayback = () => {
-        if (!sound.useLegacy && sound.supported) {
-            const ctx = sound.context.audioContext;
-
-            if (ctx.state === 'suspended') {
-                ctx.resume();
-            }
-            return;
-        }
-        sound.resumeAll();
-    },
     createProgressHandler = (game, progressIdOrFunction) => {
         if (!progressIdOrFunction) {
             return null;
@@ -328,7 +305,7 @@ class Game extends Messenger {
                             if (!this.paused) {
                                 this.ticker.remove(this.tickInstance);
                                 this.paused = true;
-                                pauseSoundPlayback();
+                                sound.pauseAll();
                                 // Release held keys so pause does not leave sticky input,
                                 // and so HandlerController can pass keyboard through to HTML.
                                 this.triggerOnChildren('blur-control');
@@ -337,7 +314,7 @@ class Game extends Messenger {
                             if (this.paused) {
                                 this.ticker.add(this.tickInstance);
                                 this.paused = false;
-                                resumeSoundPlayback();
+                                sound.resumeAll();
                             }
                         }
                     });
