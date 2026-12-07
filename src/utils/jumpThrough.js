@@ -136,6 +136,32 @@ export const shouldSkipGroupedCarryAxis = (a, b, axis) => {
     return axis !== getCarrySupportAxis(a, b);
 };
 
+const getLogicCarrier = (entity) => entity?.getComponentsByType?.('LogicCarrier')?.[0] ?? null;
+
+/**
+ * Skip solids between a LogicCarrier and a rider already carried by someone else
+ * (e.g. chalk). Rising movers that solid against `hero-on-ledge` otherwise clamp
+ * on the rider's feet and hitch. Riding *this* carrier still solids (carrier
+ * unset or carrier === thisEntity).
+ *
+ * @param {Object} thisEntity Checking entity (typically the mover).
+ * @param {Object} otherEntity Candidate solid (typically the hero).
+ * @return {boolean}
+ */
+export const shouldSkipForeignCarrierHero = (thisEntity, otherEntity) => {
+    if (!thisEntity || !otherEntity || thisEntity === otherEntity) {
+        return false;
+    }
+
+    if (!getLogicCarrier(thisEntity)) {
+        return false;
+    }
+
+    const portable = getLogicPortable(otherEntity);
+
+    return !!(portable?.carrier && portable.carrier !== thisEntity);
+};
+
 /**
  * True when either entity's active collision types still appear in the other's
  * solid-collision map. Drop-through (`collide-off` on a typed CollisionBasic,

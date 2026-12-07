@@ -4,6 +4,7 @@ import {
     entitiesShareCollisionGroup,
     getCarrySupportAxis,
     getGroupedCarryDirection,
+    shouldSkipForeignCarrierHero,
     shouldSkipGroupedCarryAxis,
     shouldSkipJumpThroughFace
 } from '../../../src/utils/jumpThrough.js';
@@ -175,6 +176,51 @@ describe('grouped carry free-axis skip', () => {
         portable.carryDirection = null;
         expect(getCarrySupportAxis(rider, carrier)).toBe('x');
         expect(shouldSkipGroupedCarryAxis(rider, carrier, 'y')).toBe(true);
+    });
+});
+
+describe('shouldSkipForeignCarrierHero', () => {
+    const withType = (id, types) => ({
+        id,
+        getComponentsByType: (type) => (types[type] ? [types[type]] : [])
+    });
+
+    it('skips when a carrier checks a rider already carried by someone else', () => {
+        const chalk = withType('chalk', {LogicCarrier: {}});
+        const spider = withType('spider', {LogicCarrier: {}});
+        const hero = withType('hero', {
+            LogicPortable: {carrier: chalk, carryDirection: 'down'}
+        });
+
+        expect(shouldSkipForeignCarrierHero(spider, hero)).toBe(true);
+    });
+
+    it('does not skip when the rider is carried by this carrier', () => {
+        const spider = withType('spider', {LogicCarrier: {}});
+        const hero = withType('hero', {
+            LogicPortable: {carrier: spider, carryDirection: 'down'}
+        });
+
+        expect(shouldSkipForeignCarrierHero(spider, hero)).toBe(false);
+    });
+
+    it('does not skip when the rider has no carrier yet', () => {
+        const spider = withType('spider', {LogicCarrier: {}});
+        const hero = withType('hero', {
+            LogicPortable: {carrier: null, carryDirection: null}
+        });
+
+        expect(shouldSkipForeignCarrierHero(spider, hero)).toBe(false);
+    });
+
+    it('does not skip for non-carrier checkers', () => {
+        const boulder = withType('boulder', {});
+        const chalk = withType('chalk', {LogicCarrier: {}});
+        const hero = withType('hero', {
+            LogicPortable: {carrier: chalk, carryDirection: 'down'}
+        });
+
+        expect(shouldSkipForeignCarrierHero(boulder, hero)).toBe(false);
     });
 });
 

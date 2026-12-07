@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.4.14] - 2026-12-07
+
+### Fixed
+
+- **HandlerCollision / jumpThrough:** Skip solids between a `LogicCarrier` and a rider already carried by a different carrier (`shouldSkipForeignCarrierHero`). Rising platforms no longer hitch against a hero standing on chalk (or another foreign ledge) while still pushing their own rider.
+
 ## [4.4.13] - 2026-12-07
 
 ### Changed
