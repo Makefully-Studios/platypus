@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.4.15] - 2026-12-07
+
+### Fixed
+
+- **HandlerController:** Release held keys more reliably when focus is lost without a `keyup` (iframe click-away, tab switch, mobile background). Track held codes in a `Set` (no keydown-repeat duplicates) and fire `blur-control` on `window.blur`, `pagehide`, and `visibilitychange` → `hidden`, not only on `blur`.
+
 ## [4.4.14] - 2026-12-07
 
 ### Fixed
