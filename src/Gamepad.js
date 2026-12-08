@@ -5,10 +5,12 @@ import recycle from 'recycle';
 
 const
     /**
-     * This class defines an axis-aligned bounding box (AABB) which is used during the collision process to determine if two objects are colliding. This is used in a few places including [CollisionBasic](platypus.components.CollisionBasic.html) and [[Collision-Shape]].
+     * Legacy browser Gamepad wrapper. Unused by Platypus 5 components — prefer
+     * `@makefully/engagefully` `GamepadDevice` via `HandlerInput`.
      *
      * @memberof platypus
      * @class Gamepad
+     * @deprecated Use Engagefully GamepadDevice through HandlerInput.
      * @param gamepad {number} The browser's gamepad object.
      * @param id {number} Id of gamepad.
      * @param deadzone {number} distance from axis `0` position to ignore.

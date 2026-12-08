@@ -35,6 +35,7 @@ export interface RenderSpriteContribution extends ComponentContribution {
     offsetY?: unknown;
     offsetZ?: unknown;
     restart?: unknown;
+    rotate?: unknown;
     scale?: unknown;
     scaleX?: unknown;
     scaleY?: unknown;

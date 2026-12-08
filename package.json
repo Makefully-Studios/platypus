@@ -1,32 +1,32 @@
 {
     "name": "@makefully/platypus",
-    "version": "4.4.16",
+    "version": "5.0.0",
     "description": "2D tile-based HTML5 game engine with a component-based entity model",
     "license": "BSD-3-Clause",
+    "type": "module",
     "contributors": [
         "Derek Detweiler <derek.detweiler@gmail.com> (https://github.com/probityrules)",
         "Todd Lewis <todd.lewis@gopherwoodstudios.com> (https://github.com/GopherwoodTodd)"
     ],
-    "main": "lib/platypus.js",
     "module": "src/index.js",
     "types": "types/index.d.ts",
     "exports": {
         ".": {
             "types": "./types/index.d.ts",
-            "import": "./src/index.js",
-            "require": "./lib/platypus.js"
+            "import": "./src/index.js"
         },
         "./platypus.css": "./lib/platypus.css",
         "./package.json": "./package.json"
     },
     "files": [
-        "lib",
+        "lib/platypus.css",
         "src",
         "types",
         "README.md",
         "CHANGELOG.md",
         "CONTRIBUTORS.md",
         "LICENSE",
+        "docs/migration-v5-input.md",
         "assets"
     ],
     "tsd": {
@@ -54,9 +54,6 @@
     ],
     "scripts": {
         "start": "webpack serve --mode development",
-        "build:release": "webpack --mode production",
-        "build:debug": "webpack --mode development",
-        "prepack": "npm run build:release",
         "pack:check": "npm pack --dry-run",
         "test:watch": "vitest",
         "test:run": "vitest run",
@@ -72,6 +69,7 @@
         "recycle": "github:gopherwood/recycle#master"
     },
     "devDependencies": {
+        "@makefully/engagefully": "^1.2.0",
         "@vitest/coverage-v8": "^4.1.7",
         "gh-pages": "^6.3.0",
         "happy-dom": "^21.0.4",
@@ -86,6 +84,7 @@
     },
     "peerDependencies": {
         "@esotericsoftware/spine-pixi-v8": "^4.3.13",
+        "@makefully/engagefully": "^1.2.0",
         "@pixi/sound": "^6.1.0",
         "@tweenjs/tween.js": "^23.1.1",
         "pako": "^2.1.0",

@@ -17,14 +17,15 @@ Platypus uses:
 npm install @makefully/platypus
 ```
 
-The npm package ships **`src/` for `import`** (your bundler compiles it, same as linking the repo) and a **UMD build** in `lib/platypus.js` for `require` or script tags. Your game must also install peer dependencies:
+Platypus **5** is **ESM-only** (`src/` via your bundler). Install peer dependencies with your game:
 
 | Package | Notes |
 |---------|--------|
 | `pixi.js` (^8.1.5) | Rendering |
 | `springroll` (^2.6.0) | Application shell |
+| `@makefully/engagefully` (^1.1) | Input devices + ActionMap (`HandlerInput`) |
 | `@tweenjs/tween.js` | Tweens |
-| `@pixi/sound` | Audio (`^6.0.2`) |
+| `@pixi/sound` | Audio (`^6.1.0`) |
 | `@esotericsoftware/spine-pixi-v8` | Spine animations (`RenderSpine`) |
 | `pako` | Compression helpers where used |
 
@@ -32,9 +33,7 @@ Optional: `box2d3-wasm`, `@probityrules/jsmediatags` (`^4.1.2`, ID3 + WebM), `po
 
 With jsmediatags enabled, VO/SFX can use `.webm` / `.weba` as well as `.mp3`. Embedded captions and lipsync come from ID3 `SYLT` or WebM `WEBVTT` tracks, normalized by `timedCueTracks` for `ID3CaptionPlayer` / `VOPlayer`. Safari may not decode Opus-in-WebM for Web Audio; prefer MP3 where that matters.
 
-Entry points: `src/index.js` via `import platypus from '@makefully/platypus'`, or `lib/platypus.js` for `require`/script tags (plus worker chunks in `lib/` for the UMD build). TypeScript consumers resolve typings from `types/` (`EntityOf`, `ComponentRegistry`, `defineEntity`).
-
-Bundlers should use the `import` entry (source). The prebuilt UMD omits Platypus's `pixi.js` sub-imports from your module graph, which can cause a Pixi `collectRenderablesMixin` crash on masked sprites unless you add `import 'pixi.js'` before Platypus.
+Entry: `import … from '@makefully/platypus'`. TypeScript consumers resolve typings from `types/` (`EntityOf`, `ComponentRegistry`, `defineEntity`). Input migration: [docs/migration-v5-input.md](docs/migration-v5-input.md).
 
 Include the engine stylesheet in your game's CSS (canvas layout, captions, debug overlay):
 
@@ -48,7 +47,6 @@ Requires **Node.js 20+**.
 
 ```bash
 npm install
-npm run build:release   # production bundle → lib/ (gitignored)
 npm run test:run        # unit tests (Vitest)
 npm run test:types      # TypeScript contribution typings (tsd)
 npm run docs            # API reference → docs/api/ (gitignored)
@@ -57,7 +55,6 @@ npm run docs            # API reference → docs/api/ (gitignored)
 | Script | Purpose |
 |--------|---------|
 | `npm start` | Webpack dev server (`src/`, development mode) |
-| `npm run build:debug` | Development bundle with source maps |
 | `npm run pack:check` | Preview the npm tarball contents |
 | `npm run assess:tiled` | TiledLoader vs Tiled spec report ([test/tiled/README.md](test/tiled/README.md)) |
 | `npm run test:types` | Compile-time checks for `EntityOf` / registry typings |
@@ -89,7 +86,7 @@ Augment `ComponentRegistry` for game-specific components. Contribution contract 
 
 Contributor workflow, API docs publishing, and `npm publish` are described in [docs/README.md](docs/README.md).
 
-When `package.json` **version** changes on `main`, [.github/workflows/release.yml](.github/workflows/release.yml) builds `lib/`, publishes to [npm](https://www.npmjs.com/package/@makefully/platypus), and creates a GitHub release from the matching [CHANGELOG.md](CHANGELOG.md) section (skips each step if that version already exists).
+When `package.json` **version** changes on `main`, [.github/workflows/release.yml](.github/workflows/release.yml) publishes to [npm](https://www.npmjs.com/package/@makefully/platypus) and creates a GitHub release from the matching [CHANGELOG.md](CHANGELOG.md) section (skips each step if that version already exists).
 
 ## Key Features
 

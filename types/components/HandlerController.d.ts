@@ -6,20 +6,16 @@ import type { ComponentContribution } from '../entity-of';
  */
 export interface HandlerControllerContribution extends ComponentContribution {
     props: {
-    inputPrecedence?: unknown;
+        // none
     };
     methods: {
         // none
     };
     events: {
-    "blur-control": unknown;
-    "invalid-input": unknown;
-    "valid-input": unknown;
+        // none
     };
     componentProps: {
-    enableDefaultEvents?: unknown;
-    upOnBlur?: unknown;
-    useHandleLogic?: unknown;
+        // none
     };
 }
 

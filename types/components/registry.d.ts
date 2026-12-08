@@ -17,6 +17,7 @@ import type { EntityControllerContribution } from './EntityController';
 import type { HandlerCameraContribution } from './HandlerCamera';
 import type { HandlerCollisionContribution } from './HandlerCollision';
 import type { HandlerControllerContribution } from './HandlerController';
+import type { HandlerInputContribution } from './HandlerInput';
 import type { HandlerLogicContribution } from './HandlerLogic';
 import type { HandlerRenderContribution } from './HandlerRender';
 import type { InteractiveContribution } from './Interactive';
@@ -100,6 +101,7 @@ export interface ComponentRegistry {
     HandlerCamera: HandlerCameraContribution;
     HandlerCollision: HandlerCollisionContribution;
     HandlerController: HandlerControllerContribution;
+    HandlerInput: HandlerInputContribution;
     HandlerLogic: HandlerLogicContribution;
     HandlerRender: HandlerRenderContribution;
     Interactive: InteractiveContribution;

@@ -22,6 +22,7 @@ export {default as EntityContainer} from "./EntityContainer.js";
 export {default as EntityController} from "./EntityController.js";
 export {default as HandlerCollision} from "./HandlerCollision.js";
 export {default as HandlerController} from "./HandlerController.js";
+export {default as HandlerInput} from "./HandlerInput.js";
 export {default as HandlerLogic} from "./HandlerLogic.js";
 export {default as HandlerRender} from "./HandlerRender.js";
 export {default as LevelBuilder} from "./LevelBuilder.js";

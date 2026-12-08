@@ -403,19 +403,18 @@ export const COMPONENT_KEYS = {
         "properties": [
             "controlMap",
             "joystick",
-            "stateMaps"
+            "stateMaps",
+            "virtualStickControl"
         ],
         "publicProperties": [
             "paused"
         ],
         "publicMethods": [],
         "methods": [
-            "addController",
-            "addMap",
+            "_addMap",
             "handleJoy"
         ],
         "events": [
-            "handle-controller",
             "pause-controls",
             "pointerdown",
             "pressmove",
@@ -472,23 +471,32 @@ export const COMPONENT_KEYS = {
         "dynamicEvents": true
     },
     "HandlerController": {
+        "properties": [],
+        "publicProperties": [],
+        "publicMethods": [],
+        "methods": [],
+        "events": [],
+        "hasGetAssetList": false,
+        "dynamicEvents": false
+    },
+    "HandlerInput": {
         "properties": [
-            "enableDefaultEvents",
-            "upOnBlur",
-            "useHandleLogic"
+            "actionMap",
+            "preventDefault",
+            "useHandleLogic",
+            "virtualStickControl"
         ],
         "publicProperties": [
             "inputPrecedence"
         ],
         "publicMethods": [],
         "methods": [
-            "triggerControlAction",
+            "_wireActionRelay",
+            "_wireSpringrollKeyBinding",
             "triggerOnAll"
         ],
         "events": [
-            "blur-control",
-            "invalid-input",
-            "valid-input"
+            "blur-control"
         ],
         "hasGetAssetList": false,
         "dynamicEvents": false
@@ -784,7 +792,9 @@ export const COMPONENT_KEYS = {
         ],
         "publicProperties": [],
         "publicMethods": [],
-        "methods": [],
+        "methods": [
+            "attachMover"
+        ],
         "events": [
             "component-added",
             "handle-logic",
@@ -1544,6 +1554,7 @@ export const COMPONENT_KEYS = {
             "offsetY",
             "offsetZ",
             "restart",
+            "rotate",
             "scale",
             "scaleX",
             "scaleY",

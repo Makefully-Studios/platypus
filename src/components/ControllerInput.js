@@ -1,6 +1,6 @@
 /**
- * Maps pointer presses on this entity to game-wide controller events consumed by {@link platypus.components.HandlerController}.
- * Add {@link platypus.components.Interactive} (or another source of pointer events) on the same entity so presses hit the control.
+ * Maps pointer presses on this entity to Engagefully VirtualDevice Button presses
+ * (consumed by HandlerInput ActionMap). Requires Interactive (or similar) on the same entity.
  *
  * @memberof platypus.components
  * @class ControllerInput
@@ -14,7 +14,7 @@ export default createComponentClass(/** @lends platypus.components.ControllerInp
 
     properties: {
         /**
-         * Control code passed to `HandlerController` (for example `jump` or `menu-select`).
+         * Physical Button control id passed to VirtualDevice (must appear in HandlerInput.actionMap).
          * Defaults to the entity's `type` when unset.
          *
          * @property code
@@ -24,7 +24,7 @@ export default createComponentClass(/** @lends platypus.components.ControllerInp
         code: null,
 
         /**
-         * Input device style. Only `button` is supported: `pointerdown` / `pointerup` (and cancel/outside) map to controller down/up.
+         * Input device style. Only `button` is supported.
          *
          * @property controllerType
          * @type String
@@ -36,14 +36,18 @@ export default createComponentClass(/** @lends platypus.components.ControllerInp
     initialize () {
         const
             {code, controllerType, owner: entity} = this,
-            onUp = () => platypus.game.triggerOnChildren('controller-input-up', {
-                code: code ?? entity.type,
-                entity
-            }),
-            onDown = () => platypus.game.triggerOnChildren('controller-input-down', {
-                code: code ?? entity.type,
-                entity
-            });
+            control = () => code ?? entity.type,
+            onDown = () => {
+                const virtual = platypus.game?.input?.virtualDevice;
+                if (virtual) {
+                    virtual.press(control());
+                } else {
+                    console.warn('[platypus 5 input] ControllerInput pressed but platypus.game.input.virtualDevice is missing. Add HandlerInput to a layer.');
+                }
+            },
+            onUp = () => {
+                platypus.game?.input?.virtualDevice?.release(control());
+            };
 
         switch (controllerType) {
             default: {
@@ -58,8 +62,15 @@ export default createComponentClass(/** @lends platypus.components.ControllerInp
                     this.removeEventListener('pointerup', up);
                     this.removeEventListener('pointerupoutside', upOutside);
                     this.removeEventListener('pointercancel', cancel);
+                    onUp();
                 };
             }
+        }
+    },
+
+    methods: {
+        destroy () {
+            this.unattachControls?.();
         }
     }
 });

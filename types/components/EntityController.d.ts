@@ -12,7 +12,6 @@ export interface EntityControllerContribution extends ComponentContribution {
         // none
     };
     events: {
-    "handle-controller": unknown;
     "pause-controls": unknown;
     "pointerdown": unknown;
     "pressmove": unknown;
@@ -23,6 +22,7 @@ export interface EntityControllerContribution extends ComponentContribution {
     controlMap?: unknown;
     joystick?: unknown;
     stateMaps?: unknown;
+    virtualStickControl?: unknown;
     };
 }
 

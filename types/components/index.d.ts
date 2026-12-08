@@ -17,6 +17,7 @@ export type { EntityControllerContribution } from './EntityController';
 export type { HandlerCameraContribution } from './HandlerCamera';
 export type { HandlerCollisionContribution } from './HandlerCollision';
 export type { HandlerControllerContribution } from './HandlerController';
+export type { HandlerInputContribution } from './HandlerInput';
 export type { HandlerLogicContribution } from './HandlerLogic';
 export type { HandlerRenderContribution } from './HandlerRender';
 export type { InteractiveContribution } from './Interactive';

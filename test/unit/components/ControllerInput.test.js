@@ -13,46 +13,45 @@ const
     },
     createControllerInput = (owner, definition = {}) => new ControllerInput(owner, definition);
 
-let triggerOnChildren;
+let virtualDevice;
 
 beforeEach(() => {
-    triggerOnChildren = vi.fn();
+    virtualDevice = {
+        press: vi.fn(),
+        release: vi.fn()
+    };
     globalThis.platypus = {
         debug: {
             warn: vi.fn(),
             log: vi.fn()
         },
         game: {
-            triggerOnChildren
+            input: {
+                virtualDevice
+            }
         }
     };
 });
 
 describe('ControllerInput', () => {
-    it('fires controller-input-down on pointerdown with an explicit code', () => {
+    it('presses VirtualDevice on pointerdown with an explicit code', () => {
         const owner = createOwner();
 
         createControllerInput(owner, {code: 'jump'});
         owner.triggerEvent('pointerdown');
 
-        expect(triggerOnChildren).toHaveBeenCalledTimes(1);
-        expect(triggerOnChildren).toHaveBeenCalledWith('controller-input-down', {
-            code: 'jump',
-            entity: owner
-        });
+        expect(virtualDevice.press).toHaveBeenCalledTimes(1);
+        expect(virtualDevice.press).toHaveBeenCalledWith('jump');
     });
 
-    it('fires controller-input-up on pointerup with an explicit code', () => {
+    it('releases VirtualDevice on pointerup with an explicit code', () => {
         const owner = createOwner();
 
         createControllerInput(owner, {code: 'menu'});
         owner.triggerEvent('pointerup');
 
-        expect(triggerOnChildren).toHaveBeenCalledTimes(1);
-        expect(triggerOnChildren).toHaveBeenCalledWith('controller-input-up', {
-            code: 'menu',
-            entity: owner
-        });
+        expect(virtualDevice.release).toHaveBeenCalledTimes(1);
+        expect(virtualDevice.release).toHaveBeenCalledWith('menu');
     });
 
     it('defaults code to the owner type when code is unset', () => {
@@ -62,32 +61,20 @@ describe('ControllerInput', () => {
         owner.triggerEvent('pointerdown');
         owner.triggerEvent('pointerup');
 
-        expect(triggerOnChildren).toHaveBeenNthCalledWith(1, 'controller-input-down', {
-            code: 'pause-btn',
-            entity: owner
-        });
-        expect(triggerOnChildren).toHaveBeenNthCalledWith(2, 'controller-input-up', {
-            code: 'pause-btn',
-            entity: owner
-        });
+        expect(virtualDevice.press).toHaveBeenCalledWith('pause-btn');
+        expect(virtualDevice.release).toHaveBeenCalledWith('pause-btn');
     });
 
-    it('treats pointerupoutside and pointercancel as controller up', () => {
+    it('treats pointerupoutside and pointercancel as release', () => {
         const owner = createOwner();
 
         createControllerInput(owner, {code: 'action'});
         owner.triggerEvent('pointerupoutside');
         owner.triggerEvent('pointercancel');
 
-        expect(triggerOnChildren).toHaveBeenCalledTimes(2);
-        expect(triggerOnChildren).toHaveBeenNthCalledWith(1, 'controller-input-up', {
-            code: 'action',
-            entity: owner
-        });
-        expect(triggerOnChildren).toHaveBeenNthCalledWith(2, 'controller-input-up', {
-            code: 'action',
-            entity: owner
-        });
+        expect(virtualDevice.release).toHaveBeenCalledTimes(2);
+        expect(virtualDevice.release).toHaveBeenNthCalledWith(1, 'action');
+        expect(virtualDevice.release).toHaveBeenNthCalledWith(2, 'action');
     });
 
     it('stops forwarding pointer events after unattachControls', () => {
@@ -95,17 +82,20 @@ describe('ControllerInput', () => {
         const component = createControllerInput(owner, {code: 'detach-me'});
 
         owner.triggerEvent('pointerdown');
-        expect(triggerOnChildren).toHaveBeenCalledTimes(1);
+        expect(virtualDevice.press).toHaveBeenCalledTimes(1);
 
         component.unattachControls();
-        triggerOnChildren.mockClear();
+        virtualDevice.press.mockClear();
+        virtualDevice.release.mockClear();
 
         owner.triggerEvent('pointerdown');
         owner.triggerEvent('pointerup');
         owner.triggerEvent('pointerupoutside');
         owner.triggerEvent('pointercancel');
 
-        expect(triggerOnChildren).not.toHaveBeenCalled();
+        expect(virtualDevice.press).not.toHaveBeenCalled();
+        // unattachControls releases once; further events should not release again
+        expect(virtualDevice.release).not.toHaveBeenCalled();
     });
 
     it('uses the button controller mapping for the default controllerType', () => {
@@ -114,9 +104,18 @@ describe('ControllerInput', () => {
         createControllerInput(owner, {code: 'default-type', controllerType: 'button'});
         owner.triggerEvent('pointerdown');
 
-        expect(triggerOnChildren).toHaveBeenCalledWith('controller-input-down', {
-            code: 'default-type',
-            entity: owner
-        });
+        expect(virtualDevice.press).toHaveBeenCalledWith('default-type');
+    });
+
+    it('warns when HandlerInput / virtualDevice is missing', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        platypus.game.input = null;
+        const owner = createOwner();
+
+        createControllerInput(owner, {code: 'orphan'});
+        owner.triggerEvent('pointerdown');
+
+        expect(warn).toHaveBeenCalled();
+        warn.mockRestore();
     });
 });

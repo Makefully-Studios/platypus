@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.0.0] - 2026-12-07
+
+### Breaking
+
+- **ESM-only:** Removed the webpack UMD `lib/platypus.js` / `require` entry. Import from `@makefully/platypus` via a bundler or Node ESM.
+- **Input:** Device capture moved to peer `@makefully/engagefully` (^1.1). New `HandlerInput` owns `Controller` + `ActionMap` and relays `:pressed` / `:released` / `:held`.
+- **`HandlerController` removed:** Using `"type": "HandlerController"` throws a migration error pointing at `HandlerInput`.
+- **`EntityController.controlMap`:** Keys are **logical action names** (not `KeyA` / `AButton`). Physical bindings belong on `HandlerInput.actionMap`.
+- **Action phases:** Engagefully names only. Old ActionState `triggered` → `:pressed`; is-down `pressed` → `:held`. No parallel ActionState triad for mapped actions.
+- **`ControllerInput`:** Presses Engagefully `VirtualDevice` Button ids (must be listed in `actionMap`), not `controller-input-down/up` on the game bus.
+
+### Added
+
+- `HandlerInput` component and `platypus.game.input` handle (`virtualDevice`, `rebind`, `setBindings`, …).
+- Soft joystick → `VirtualDevice.setJoystick` so ActionMap stick/sector bindings match gamepad sticks.
+- Dev-time migration warnings for physical `controlMap` keys, legacy `:down`/`:up`/`:triggered`, and ActionState-style payloads ([docs/migration-v5-input.md](docs/migration-v5-input.md)).
+- Peer dependency `@makefully/engagefully`.
+
+### Fixed
+
+- Soft-joystick `handleJoy` TDZ (`owner` used before declaration).
+
 ## [4.4.16] - 2026-12-07
 
 ### Fixed

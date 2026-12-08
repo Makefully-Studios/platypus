@@ -27,6 +27,7 @@ export const COMPONENT_MODULES = Object.freeze([
     {id: 'EntityController', file: 'EntityController.js', exportName: 'EntityController'},
     {id: 'HandlerCollision', file: 'HandlerCollision.js', exportName: 'HandlerCollision'},
     {id: 'HandlerController', file: 'HandlerController.js', exportName: 'HandlerController'},
+    {id: 'HandlerInput', file: 'HandlerInput.js', exportName: 'HandlerInput'},
     {id: 'HandlerLogic', file: 'HandlerLogic.js', exportName: 'HandlerLogic'},
     {id: 'HandlerRender', file: 'HandlerRender.js', exportName: 'HandlerRender'},
     {id: 'Interactive', file: 'Interactive.js', exportName: 'Interactive'},
