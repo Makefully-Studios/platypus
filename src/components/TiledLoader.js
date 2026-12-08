@@ -1325,9 +1325,11 @@ export default createComponentClass(/** @lends platypus.components.TiledLoader.p
                             if (sized) {
                                 properties.width = width;
                                 properties.height = height;
-                            } else if (entityDefProps) {
-                                // Zero-size tile objects need def size on the instance for
-                                // lazy-load AABBs (and anything else reading properties early).
+                            } else if (!point && entityDefProps) {
+                                // Zero-size non-point tile objects need def size on the
+                                // instance for lazy-load AABBs (and early property readers).
+                                // Point markers stay position-only so consumers (e.g. Alma
+                                // entry/exit goals) do not inherit marker width/height.
                                 if (entityDefProps.width) {
                                     properties.width = entityDefProps.width;
                                 }

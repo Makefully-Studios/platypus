@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.0.1] - 2026-12-07
+
+### Fixed
+
+- **TiledLoader:** Do not copy entity-definition `width`/`height` onto Tiled point objects. Points stay position-only; the 4.4.12 lazy-AABB size fill applies only to zero-size non-point tile objects.
+
 ## [5.0.0] - 2026-12-07
 
 ### Breaking
