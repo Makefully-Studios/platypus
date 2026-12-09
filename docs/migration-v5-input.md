@@ -36,13 +36,22 @@ Platypus 5 moves device capture into **`@makefully/engagefully`**. Platypus rela
 {
   type: 'EntityController',
   controlMap: {
-    jump: 'hero-jump',
-    move: 'hero-move'
+    // Same messages on pressed / released / held:
+    left: 'go-left',
+    // Or different messages per Engagefully phase:
+    jump: {
+      pressed: ['jump', 'try-to-fly'],
+      released: ['jump', 'stop-power-flying']
+    },
+    action: {
+      pressed: 'do-action',
+      released: 'stop-action'
+    }
   }
 }
 ```
 
-Listen for `jump:pressed` / `hero-jump` (with Engagefully event payload) on the entity.
+Listen for `jump:pressed` on the layer bus, or mapped gameplay messages like `hero-jump` / `go-left` on the entity. Mapped payloads include `action`, `phase`, and `pressed` (`false` on `:released`).
 
 ## Same-screen multiplayer
 

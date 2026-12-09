@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.0.3] - 2026-12-09
+
+### Added
+
+- **EntityController:** `controlMap` values may be phase objects (`pressed` / `released` / `held`) so discrete actions can map differently per Engagefully edge. Gameplay payloads include `action`, `phase`, and `pressed`. Held continuous actions re-sync on attach/unpause; destroy triggers `stop` so inactive entities drop leftover movement.
+
 ## [5.0.2] - 2026-12-09
 
 ### Fixed

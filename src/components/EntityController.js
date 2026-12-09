@@ -9,6 +9,25 @@ import {
 } from '../utils/inputMigration.js';
 
 const
+    phases = ['pressed', 'released', 'held'],
+    asMessages = (value) => (
+        typeof value === 'string'
+            ? [value]
+            : Array.isArray(value)
+                ? value
+                : []
+    ),
+    /**
+     * Resolve gameplay messages for one Engagefully phase.
+     * String/array maps apply to every phase; object maps use `pressed` /
+     * `released` / `held` keys (omitted phases are ignored).
+     */
+    messagesForPhase = (outputs, phase) => {
+        if (outputs && !Array.isArray(outputs) && typeof outputs === 'object') {
+            return asMessages(outputs[phase]);
+        }
+        return asMessages(outputs);
+    },
     distance = function (origin, destination) {
         const
             x = destination.x - origin.x,
@@ -53,6 +72,22 @@ export default createComponentClass(/** @lends platypus.components.EntityControl
         /**
          * Map logical action names → entity message name(s).
          * Physical keys belong on HandlerInput.actionMap in Platypus 5.
+         *
+         * Values may be:
+         * - a string or string array — triggered on `pressed`, `released`, and `held`
+         * - an object with optional `pressed` / `released` / `held` keys — each a
+         *   string or string array for that phase only
+         *
+         *      {
+         *          "left": "go-left",
+         *          "jump": {
+         *              "pressed": ["jump", "try-to-fly"],
+         *              "released": ["jump", "stop-power-flying"]
+         *          }
+         *      }
+         *
+         * Gameplay payloads include `action`, `phase`, and `pressed`
+         * (`false` on `:released`, otherwise `true`) for LogicJump / movement.
          *
          * @property controlMap
          * @type Object
@@ -130,6 +165,8 @@ export default createComponentClass(/** @lends platypus.components.EntityControl
                 'stickControl', joy.stickControl || this.virtualStickControl || null
             );
         }
+
+        this._syncHeldActions();
     },
 
     events: {
@@ -162,6 +199,7 @@ export default createComponentClass(/** @lends platypus.components.EntityControl
 
         'unpause-controls': function () {
             this.paused = false;
+            this._syncHeldActions();
         }
     },
 
@@ -173,15 +211,16 @@ export default createComponentClass(/** @lends platypus.components.EntityControl
             for (const action of Object.keys(map)) {
                 warnLegacyInputEvent(action);
                 const outputs = map[action];
-                const messages = typeof outputs === 'string'
-                    ? [outputs]
-                    : Array.isArray(outputs)
-                        ? outputs
-                        : [];
 
-                for (const phase of ['pressed', 'released', 'held']) {
+                for (const phase of phases) {
+                    const messages = messagesForPhase(outputs, phase);
+
+                    if (!messages.length) {
+                        continue;
+                    }
+
                     const eventName = `${action}:${phase}`;
-                    const handler = (event) => {
+                    const handler = (event = {}) => {
                         if (this.paused) {
                             return;
                         }
@@ -189,13 +228,66 @@ export default createComponentClass(/** @lends platypus.components.EntityControl
                             return;
                         }
                         warnLegacyActionStatePayload(event, eventName);
+
+                        const inputState = {
+                            ...event,
+                            action,
+                            phase,
+                            pressed: phase !== 'released'
+                        };
+
                         for (const message of messages) {
                             warnLegacyInputEvent(message);
-                            this.owner.trigger(message, event);
+                            this.owner.trigger(message, inputState);
                         }
                     };
                     this.addEventListener(eventName, handler);
                     this._bindings.push({eventName, handler, stateFilter});
+                }
+            }
+        },
+
+        /**
+         * Re-apply continuous held actions after gaining control (e.g. hero swap
+         * while a direction key is down). Object maps without a `held` entry are
+         * skipped so discrete actions like jump are not re-triggered.
+         */
+        _syncHeldActions () {
+            const
+                actionMap = platypus.game?.input?.actionMap,
+                maps = [this.controlMap];
+
+            if (!actionMap || this.paused) {
+                return;
+            }
+
+            if (this.stateMaps) {
+                for (const key of Object.keys(this.stateMaps)) {
+                    maps.push(this.stateMaps[key]);
+                }
+            }
+
+            for (const map of maps) {
+                if (!map) {
+                    continue;
+                }
+                for (const action of Object.keys(map)) {
+                    const heldMessages = messagesForPhase(map[action], 'held');
+
+                    if (!heldMessages.length || !actionMap.held?.(action)) {
+                        continue;
+                    }
+
+                    const event = {
+                        ...(actionMap.heldEvent?.(action) || {}),
+                        action,
+                        phase: 'held',
+                        pressed: true
+                    };
+
+                    for (const message of heldMessages) {
+                        this.owner.trigger(message, event);
+                    }
                 }
             }
         },
@@ -244,6 +336,9 @@ export default createComponentClass(/** @lends platypus.components.EntityControl
         },
 
         destroy () {
+            // Clear directional flags when control is removed mid-hold (hero swap / death).
+            this.owner.trigger('stop', {pressed: true});
+
             if (this.joystick) {
                 this.joystick.recycle();
             }
