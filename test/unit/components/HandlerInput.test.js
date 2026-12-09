@@ -45,7 +45,8 @@ describe('HandlerInput', () => {
         platypus.game.input.virtualDevice.press('Space');
 
         expect(jumpPressed).toHaveBeenCalledTimes(1);
-        expect(jump).toHaveBeenCalledTimes(1);
+        // Bare action names are not relayed — EntityController maps phases.
+        expect(jump).not.toHaveBeenCalled();
         expect(jumpPressed.mock.calls[0][0].action).toBe('jump');
         expect(jumpPressed.mock.calls[0][0].control).toBe('Space');
 

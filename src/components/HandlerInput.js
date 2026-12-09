@@ -153,9 +153,12 @@ export default createComponentClass(/** @lends platypus.components.HandlerInput.
             }
             this._actionListeners = [];
 
+            // Only relay phased Engagefully events (`jump:pressed`, etc.).
+            // Broadcasting the bare action name collides with gameplay listeners
+            // (LogicJump "jump") and AudioVO maps (nanny "jump" tip) on every
+            // entity under the layer — including inactive heroes.
             const relay = (phase) => (event) => {
                 this.triggerOnAll(`${event.action}:${phase}`, event);
-                this.triggerOnAll(event.action, event);
             };
 
             for (const action of actionMap._bindings.keys()) {
