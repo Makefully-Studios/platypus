@@ -61,7 +61,8 @@ export default createComponentClass(/** @lends platypus.components.Mover.prototy
     id: 'Mover',
 
     properties: {
-        /** This is a normalized vector describing the direction the ground should face away from the entity.
+        /**
+         * Normalized vector describing which direction counts as "ground" for grounded / friction.
          *
          * @property ground
          * @type Array|Vector
@@ -72,7 +73,8 @@ export default createComponentClass(/** @lends platypus.components.Mover.prototy
     
     publicProperties: {
         /**
-         * A list of key/value pairs describing vectors or vector-like objects describing acceleration and velocity on the entity. See the ["Motion"]("Motion"%20Component.html) component for properties.
+         * Advanced: Motion channel definitions summed into velocity each tick.
+         * Prefer writing `owner.velocity` / `owner.acceleration` or calling `impulse`.
          *
          * @property movers
          * @type Array
@@ -81,59 +83,27 @@ export default createComponentClass(/** @lends platypus.components.Mover.prototy
         movers: [],
         
         /**
-         * If specified, the property adds gravity motion to the entity.
-         *
-         * @property gravity
-         * @type number|Array|Vector
-         * @default: 0
-         */
-        gravity: 0,
-        
-        /**
-         * If specified, the property adds jumping motion to the entity.
-         *
-         * @property jump
-         * @type number|Array|Vector
-         * @default: 0
-         */
-        jump: 0,
-        
-        /**
-         * If specified, the property adds velocity to the entity.
-         *
-         * @property speed
-         * @type number|Array|Vector
-         * @default: 0
-         */
-        speed: 0,
-        
-        /**
-         * This property determines how quickly velocity is dampened when the entity is not in a "grounded" state. This should be a value between 1 (no motion) and 0 (no drag).
+         * Velocity dampening when not grounded. 0 = none, 1 = full stop.
+         * Keep 0 when intent components re-assert velocity each tick.
          *
          * @property drag
          * @type number
-         * @default 0.01
+         * @default 0
          */
-        drag: 0.01,
+        drag: 0,
         
         /**
-         * This property determines how quickly velocity is dampened when the entity is in a "grounded" state. This should be a value between 1 (no motion) and 0 (no friction).
+         * Velocity dampening when grounded. 0 = none, 1 = full stop.
+         * Keep 0 when intent components re-assert velocity each tick.
          *
          * @property friction
          * @type number
-         * @default 0.06
+         * @default 0
          */
-        friction: 0.06,
+        friction: 0,
         
         /**
-         * This property determines the maximum amount of velocity this entity can maintain. This can be a number or an object describing maximum velocity in a particular direction. For example:
-         *
-         *     {
-         *         "up": 8,
-         *         "right": 12,
-         *         "down": 0.4,
-         *         "left": 12
-         *     }
+         * Maximum velocity magnitude (number) or per-direction caps `{up,right,down,left}`.
          *
          * @property maxMagnitude
          * @type number|Object
@@ -142,7 +112,7 @@ export default createComponentClass(/** @lends platypus.components.Mover.prototy
         maxMagnitude: Infinity,
         
         /**
-         * This property determines the rate of change to new maximum amount of velocities.
+         * Rate of change when updating maxMagnitude.
          *
          * @property maxMagnitudeDelta
          * @type number
@@ -151,7 +121,7 @@ export default createComponentClass(/** @lends platypus.components.Mover.prototy
         maxMagnitudeDelta: 0,
         
         /**
-         * This property determines whether orientation changes should apply external velocities from pre-change momentum.
+         * Whether orientation changes should apply external velocities from pre-change momentum.
          *
          * @property reorientVelocities
          * @type Boolean
@@ -161,7 +131,9 @@ export default createComponentClass(/** @lends platypus.components.Mover.prototy
     },
     
     /**
-     * This component handles entity motion via velocity and acceleration changes. This is useful for directional movement, gravity, bounce-back collision reactions, jumping, etc.
+     * Dynamic body integrator: intent components write velocity / acceleration / impulses
+     * during `handle-logic`; Mover applies them on `handle-movement` and resolves `hit-solid`.
+     * Kinematic movers (platforms, scripted paths) should set `x`/`y` directly and omit Mover.
      *
      * @memberof platypus.components
      * @uses platypus.Component
@@ -172,26 +144,27 @@ export default createComponentClass(/** @lends platypus.components.Mover.prototy
      * @listens platypus.Entity#handle-post-collision-logic
      * @listens platypus.Entity#hit-solid
      * @listens platypus.Entity#load
-     * @listens platypus.Entity#pause-movment
+     * @listens platypus.Entity#pause-movement
      * @listens platypus.Entity#orientation-updated
      * @listens platypus.Entity#set-mover
-     * @listens platypus.Entity#unpause-movment
+     * @listens platypus.Entity#unpause-movement
      */
     initialize: function () {
         const
             max = this.maxMagnitude,
-            {state} = this;
+            state = this.state = this.owner.state;
         let maxMagnitude = Infinity;            
         
         Vector.assign(this.owner, 'position',  'x',  'y',  'z');
         Vector.assign(this.owner, 'velocity', 'dx', 'dy', 'dz');
+        Vector.assign(this.owner, 'acceleration', 'ax', 'ay', 'az');
 
         this.position = this.owner.position;
         this.velocity = this.owner.velocity;
-        this.lastVelocity = Vector.setUp(this.velocity);
-        this.collision = null;
+        this.acceleration = this.owner.acceleration;
         
         this.pause = false;
+        this.paused = false;
         
         // Copy movers so we're not re-using mover definitions
         this.moversCopy = this.movers;
@@ -201,8 +174,8 @@ export default createComponentClass(/** @lends platypus.components.Mover.prototy
         this.velocityDirections = arrayCache.setUp();
 
         this.ground = Vector.setUp(this.ground);
+        this.grounded = false;
         
-        this.state = state;
         state.set('grounded', false);
         
         Object.defineProperty(this.owner, "maxMagnitude", {
@@ -266,6 +239,7 @@ export default createComponentClass(/** @lends platypus.components.Mover.prototy
         });
         this.maxMagnitudeInterim = 0;
         this.maxMagnitude = max;
+        this.clamp = typeof max === 'number' ? clampNumber : clampObject;
     },
 
     events: {
@@ -292,96 +266,30 @@ export default createComponentClass(/** @lends platypus.components.Mover.prototy
             for (let i = 0; i < movs.length; i++) {
                 this.addMover(movs[i]);
             }
-            
-            this.externalForces = this.addMover({
-                velocity: [0, 0, 0],
-                orient: false
-            }).velocity;
-            
-            // Set up speed property if supplied.
-            if (this.speed) {
-                if (!isNaN(this.speed)) {
-                    this.speed = [this.speed, 0, 0];
-                }
-                this.speed = this.addMover({
-                    velocity: this.speed,
-                    controlState: "moving"
-                }).velocity;
-            }
-
-            // Set up gravity property if supplied.
-            if (this.gravity) {
-                if (!isNaN(this.gravity)) {
-                    this.gravity = [0, this.gravity, 0];
-                }
-                this.gravity = this.addMover({
-                    acceleration: this.gravity,
-                    orient: false,
-                    aliases: {
-                        "gravitate": "control-acceleration"
-                    }
-                }).acceleration;
-            }
-            
-            // Set up jump property if supplied.
-            if (this.jump) {
-                if (!isNaN(this.jump)) {
-                    this.jump = [0, this.jump, 0];
-                }
-                this.jump = this.addMover({
-                    velocity: this.jump,
-                    instant: true,
-                    controlState: "grounded",
-                    state: "jumping",
-                    instantSuccess: "just-jumped",
-                    instantDecay: 0.2,
-                    aliases: {
-                        "jump": "instant-motion"
-                    }
-                }).instant;
-            }
         },
         
         "handle-movement": function ({delta}) {
             const
-                {movers, position, state, velocity} = this,
+                {acceleration, movers, position, state, velocity} = this,
                 vect = Vector.setUp();
-            let i = movers.length;
             
             if (state.get('paused') || this.paused) {
                 return;
             }
-            
-            if (!velocity.equals(this.lastVelocity, 2)) {
-                this.externalForces.addVector(velocity).subtractVector(this.lastVelocity);
-            }
-            
-            velocity.setXYZ(0, 0, 0);
-            
-            while (i--) {
-                const
-                    m = movers[i].update(delta);
 
-                if (m) {
-                    if (this.grounded) { // put this in here to match earlier behavior
-                        if (movers[i].friction !== -1) {
-                            m.multiply(1 - movers[i].friction);
-                        } else {
-                            m.multiply(1 - this.friction);
-                        }
-                    } else if (movers[i].drag !== -1) {
-                        m.multiply(1 - movers[i].drag);
-                    } else {
-                        m.multiply(1 - this.drag);
-                    }
-                    velocity.add(m);
-                }
+            // Intent: acceleration applied once per tick, then cleared.
+            velocity.add(vect.setVector(acceleration).multiply(delta));
+            acceleration.setXYZ(0, 0, 0);
+
+            if (this.grounded) {
+                velocity.multiply(1 - this.friction);
+            } else {
+                velocity.multiply(1 - this.drag);
             }
 
             this.clamp(velocity, delta);
-            this.lastVelocity.setVector(velocity);
             
-            vect.set(velocity).multiply(delta);
+            vect.setVector(velocity).multiply(delta);
             position.add(vect);
             vect.recycle();
             
@@ -391,7 +299,7 @@ export default createComponentClass(/** @lends platypus.components.Mover.prototy
         },
         
         /**
-         * On receiving this message, this component stops all velocities along the axis of the collision direction and sets "grounded" to `true` if colliding with the ground.
+         * Stops velocity into solids and sets grounded when colliding with the ground.
          *
          * @event platypus.Entity#hit-solid
          * @param collisionInfo {Object}
@@ -401,9 +309,9 @@ export default createComponentClass(/** @lends platypus.components.Mover.prototy
             const
                 entityV = entity?.velocity,
                 vc = this.velocityChanges,
-                vd = this.velocityDirections,
-                i = vc.length;
+                vd = this.velocityDirections;
             let add = true,
+                i = vc.length,
                 s = 0;
             
             if (direction.dot(this.ground) > 0) {
@@ -444,36 +352,46 @@ export default createComponentClass(/** @lends platypus.components.Mover.prototy
         "handle-post-collision-logic": function () {
             const
                 vc = this.velocityChanges,
+                vd = this.velocityDirections,
                 i = vc.length;
             
-            if (i) {
-                const
-                    ms = this.movers,
-                    vd = this.velocityDirections,
-                    v = tempVector,
-                    soc = ms.filter(({stopOnCollision}) => stopOnCollision);
-                
-                while (i--) {
-                    let j = soc.length;
-                    const
-                        direction = vd[i],
-                        s = vc[i],
-                        sdi = s / j;
-
-                    while (j--) {
-                        const
-                            m = soc[j];
-
-                        v.setVector(direction).normalize().multiply(sdi - m.velocity.scalarProjection(direction));
-                        m.velocity.add(v);
-                    }
-                    direction.recycle();
-                }
-                
-                vc.length = 0;
-                vd.length = 0;
-                arrayCache.recycle(soc);
+            if (!i) {
+                return;
             }
+
+            const
+                ms = this.movers,
+                v = tempVector,
+                soc = ms.filter(({stopOnCollision}) => stopOnCollision);
+            let n = i;
+
+            while (n--) {
+                const
+                    direction = vd[n],
+                    into = this.velocity.scalarProjection(direction);
+
+                // Primary path: remove velocity into the solid from owner.velocity.
+                if (into > vc[n]) {
+                    v.setVector(direction).normalize().multiply(into - vc[n]);
+                    this.velocity.subtract(v);
+                }
+
+                // Advanced Motion channels that stop on collision.
+                let j = soc.length;
+                const sdi = vc[n] / (j || 1);
+
+                while (j--) {
+                    const m = soc[j];
+
+                    v.setVector(direction).normalize().multiply(sdi - m.velocity.scalarProjection(direction));
+                    m.velocity.add(v);
+                }
+                direction.recycle();
+            }
+            
+            vc.length = 0;
+            vd.length = 0;
+            arrayCache.recycle(soc);
         },
         
         /**
@@ -497,7 +415,7 @@ export default createComponentClass(/** @lends platypus.components.Mover.prototy
         /**
          * Stops all movement on the Entity.
          *
-         * @event platypus.Entity#pause-movment
+         * @event platypus.Entity#pause-movement
          */
         "pause-movement": function () {
             this.paused = true;
@@ -506,15 +424,15 @@ export default createComponentClass(/** @lends platypus.components.Mover.prototy
         /**
          * Unpauses all movement on the Entity.
          *
-         * @event platypus.Entity#unpause-movment
+         * @event platypus.Entity#unpause-movement
          */
         "unpause-movement": function () {
             this.paused = false;
         },
         
         "orientation-updated": function (matrix) {
-            if (!this.reorientVelocities) {
-                this.lastVelocity.multiply(matrix);
+            if (!this.reorientVelocities && Array.isArray(matrix)) {
+                this.velocity.multiply(matrix);
             }
         }
     },
@@ -530,7 +448,6 @@ export default createComponentClass(/** @lends platypus.components.Mover.prototy
             arrayCache.recycle(this.movers);
             
             this.ground.recycle();
-            this.lastVelocity.recycle();
             arrayCache.recycle(this.velocityChanges);
             arrayCache.recycle(this.velocityDirections);
             
@@ -543,10 +460,20 @@ export default createComponentClass(/** @lends platypus.components.Mover.prototy
     
     publicMethods: {
         /**
-         * This method adds a mover to the entity in the form of a ["Motion"]("Motion"%20Component.html) component definition.
+         * Add an instantaneous velocity change (knockback, jump, etc.).
+         *
+         * @method platypus.components.Mover#impulse
+         * @param vector {platypus.Vector|Array|Object} Delta to add to velocity.
+         */
+        impulse: function (vector) {
+            this.velocity.add(vector);
+        },
+
+        /**
+         * Advanced: adds a Motion channel. Prefer `impulse` / writing velocity for new code.
          *
          * @method platypus.components.Mover#addMover
-         * @param mover {Object} For motion definition properties, see the ["Motion"]("Motion"%20Component.html) component.
+         * @param mover {Object} Motion definition properties.
          * @return motion {Motion}
          */
         addMover: function (mover) {
@@ -554,7 +481,7 @@ export default createComponentClass(/** @lends platypus.components.Mover.prototy
         },
         
         /**
-         * This method removes a mover from the entity.
+         * Removes a Motion channel.
          *
          * @method platypus.components.Mover#removeMover
          * @param motion {Motion}

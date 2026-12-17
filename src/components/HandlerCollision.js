@@ -145,6 +145,10 @@ export default createComponentClass(/** @lends platypus.components.HandlerCollis
             const
                 ag = entity.againstGrid,
                 data = Data.setUp();
+
+            if (!ag) {
+                return data;
+            }
             let i = ag.length;
 
             while (i--) {

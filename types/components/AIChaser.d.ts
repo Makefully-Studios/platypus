@@ -13,7 +13,6 @@ export interface AIChaserContribution extends ComponentContribution {
     };
     events: {
     "handle-ai": unknown;
-    "load": unknown;
     "set-target": unknown;
     "set-target-offset": unknown;
     "start-chasing": unknown;

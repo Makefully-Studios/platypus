@@ -277,12 +277,34 @@ export default class AssetManager {
                 });
 
                 const
-                    aliases = needsLoading.map((asset) => asset.alias[0]),
+                    aliases = needsLoading.map((asset) => asset.alias[0]);
+                let loadedList = null;
+
+                try {
                     // When mixed with tagged audio loads, drive progress ourselves so counts stay consistent.
                     loadedList = await Assets.load(aliases, needsSoundLoad.length ? undefined : one);
+                } catch (batchError) {
+                    // One missing file rejects the whole Pixi batch and stalls scene load.
+                    platypus.debug.warn('AssetManager: batch load failed; loading assets individually.');
+                    loadedList = {};
+                    for (let i = 0; i < aliases.length; i++) {
+                        try {
+                            const single = await Assets.load([aliases[i]]);
+
+                            loadedList[aliases[i]] = single[aliases[i]];
+                        } catch (singleError) {
+                            platypus.debug.warn('AssetManager: skipped missing asset "' + aliases[i] + '".');
+                        }
+                        if (one) {
+                            one((i + 1) / aliases.length);
+                        }
+                    }
+                }
 
                 aliases.forEach((alias) => {
-                    this.set(alias, loadedList[alias], adds[alias]);
+                    if (loadedList[alias] !== undefined) {
+                        this.set(alias, loadedList[alias], adds[alias]);
+                    }
                     if (needsSoundLoad.length) {
                         reportProgress();
                     }

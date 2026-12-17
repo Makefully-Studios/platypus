@@ -102,6 +102,8 @@ export default (function () {
                 
                 if (this.owner.orientation !== this.angle * Math.PI / 180) {
                     this.owner.orientation = this.angle * Math.PI / 180;
+                    // Sprites read rotation in degrees; orientation stays in radians for collision.
+                    this.owner.rotation = this.angle;
                     this.owner.triggerEvent('orientation-updated');
                 }
             },

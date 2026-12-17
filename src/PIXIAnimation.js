@@ -86,7 +86,8 @@ const
                 if (!asset) {
                     delete textureSourceCache[cacheKey];
                     platypus.debug.warn(`PIXIAnimation: "${path}" is not a loaded asset.`);
-                    break;
+                    bts.push(null);
+                    continue;
                 }
 
                 if (textureSourceCache[cacheKey] !== asset.source) {
@@ -138,18 +139,27 @@ const
             const
                 key = keys[i],
                 animation = def[key],
-                frames = greenSlice(animation.frames);
+                sourceFrames = typeof animation === 'number'
+                    ? [animation]
+                    : Array.isArray(animation)
+                        ? animation
+                        : (animation && animation.frames) || [],
+                frames = greenSlice(sourceFrames);
             let j = frames.length;
 
+            frames.length = sourceFrames.length;
             while (j--) {
                 frames[j] = textures[frames[j]] || emptyFrame;
+            }
+            if (!frames.length) {
+                frames.push(emptyFrame);
             }
 
             anims[key] = Data.setUp(
                 'id', key,
                 'frames', frames,
-                'next', animation.next,
-                'speed', animation.speed
+                'next', animation?.next,
+                'speed', animation?.speed
             );
         }
 
@@ -164,12 +174,19 @@ const
         const
             {frames, images} = spriteSheet,
             bases = getTextureSources(images),
-            textures = frames.map((frame) => new Texture({
-                source: bases[frame[4]],
-                frame: new Rectangle(frame[0], frame[1], frame[2], frame[3]),
-                rotate: 0,
-                defaultAnchor: new Point((frame[5] || 0) / frame[2], (frame[6] || 0) / frame[3])
-            })), // Set up texture for each frame
+            textures = frames.map((frame) => {
+                const source = bases[frame[4]];
+
+                if (!source) {
+                    return emptyFrame;
+                }
+                return new Texture({
+                    source,
+                    frame: new Rectangle(frame[0], frame[1], frame[2], frame[3]),
+                    rotate: 0,
+                    defaultAnchor: new Point((frame[5] || 0) / frame[2], (frame[6] || 0) / frame[3])
+                });
+            }), // Set up texture for each frame
             anims = standardizeAnimations(spriteSheet.animations, textures); // Set up animations
 
         // Set up a default animation that plays through all frames
@@ -188,12 +205,19 @@ const
         const
             {frames, images} = spriteSheet,
             bases = getTextureSources(images),
-            textures = frames.map((frame) => new Texture({
-                source: bases[frame[4]],
-                frame: new Rectangle(frame[0], frame[1], frame[2], frame[3]),
-                rotate: 0,
-                defaultAnchor: new Point((frame[5] || 0) / frame[2], (frame[6] || 0) / frame[3])
-            })), // Set up texture for each frame
+            textures = frames.map((frame) => {
+                const source = bases[frame[4]];
+
+                if (!source) {
+                    return emptyFrame;
+                }
+                return new Texture({
+                    source,
+                    frame: new Rectangle(frame[0], frame[1], frame[2], frame[3]),
+                    rotate: 0,
+                    defaultAnchor: new Point((frame[5] || 0) / frame[2], (frame[6] || 0) / frame[3])
+                });
+            }), // Set up texture for each frame
             anims = standardizeAnimations(spriteSheet.animations, textures); // Set up animations
 
         arrayCache.recycle(bases);
@@ -249,10 +273,12 @@ const
                         key = keys[i],
                         animation = animations[key];
 
-                    if (animation.frames.length === 1) {
-                        _animations[key] = new Sprite(animation.frames[0]);
+                    const playable = animation.frames.filter((frame) => frame instanceof Texture);
+
+                    if (playable.length <= 1) {
+                        _animations[key] = new Sprite(playable[0] || emptyFrame);
                     } else {
-                        const anim = _animations[key] = new AnimatedSprite(animation.frames);
+                        const anim = _animations[key] = new AnimatedSprite(playable);
 
                         anim.animationSpeed = speed * animation.speed;
                         anim.onComplete = anim.onLoop = () => {

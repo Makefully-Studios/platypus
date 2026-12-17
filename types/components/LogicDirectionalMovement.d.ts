@@ -13,7 +13,6 @@ export interface LogicDirectionalMovementContribution extends ComponentContribut
     };
     events: {
     "accelerate": unknown;
-    "component-added": unknown;
     "face": unknown;
     "go-down": unknown;
     "go-down-left": unknown;
@@ -36,6 +35,7 @@ export interface LogicDirectionalMovementContribution extends ComponentContribut
     };
     componentProps: {
     axis?: unknown;
+    pause?: unknown;
     speed?: unknown;
     };
 }

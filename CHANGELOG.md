@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.1.0] - 2026-12-09
+
+### Changed
+
+- **Mover:** Thin dynamic-body integrator. Intent components write `owner.velocity` / `owner.acceleration` (or call `impulse`) on `handle-logic`; Mover integrates on `handle-movement` and resolves `hit-solid`. Removed built-in `gravity` / `jump` / `speed` Motion spawners. Default `drag` / `friction` are `0` so re-asserted velocities are not dampened. Kinematic movers still set `x`/`y` directly and omit Mover.
+- **LogicDirectionalMovement / LogicImpactLaunch / AIChaser:** Write velocity (or acceleration) directly — no `addMover` / Motion channels required.
+
+### Added
+
+- **LogicGravity / LogicJump:** Intent components for gravity and jump impulses (StateMap-based). Pair with Mover.
+- **Mover.impulse:** Public method to add an instantaneous velocity change.
+- **owner.acceleration** (`ax`/`ay`/`az`): Assigned by Mover for per-tick force accumulation (cleared after integrate).
+- **Vector.subtract / subtractPoint:** Overloads matching `set`/`add` — Vector, `(x,y,z)`, array, or point-like `{x,y,z}`. `subtractVector` delegates to `subtract`.
+
+### Fixed
+
+- **LogicRotationalMovement:** Also sets `owner.rotation` (degrees) so RenderSprite spin matches orientation.
+- **Mover:** `hit-solid` no longer mutates a `const` loop index.
+- **LogicJump:** Uses `subtractVector` for variable-height jump clamp.
+- **PIXIAnimation:** Skip missing frame sources; continue on missing assets; accept short / bare-frame animation lists.
+- **AssetManager:** Fall back to per-asset loads when a Pixi batch load fails so one missing file does not stall the scene.
+- **HandlerCollision:** Null-guard `againstGrid` for soft collision after an entity leaves the grid.
+- **CollisionBasic:** Ignore `orientation-updated` without a matrix so spin notifications do not destroy shapes.
+- **AudioSFX:** Ignore non-finite `set-volume` values.
+
 ## [5.0.3] - 2026-12-09
 
 ### Added

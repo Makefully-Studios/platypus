@@ -22,7 +22,6 @@ export const COMPONENT_KEYS = {
         "methods": [],
         "events": [
             "handle-ai",
-            "load",
             "set-target",
             "set-target-offset",
             "start-chasing",
@@ -412,6 +411,7 @@ export const COMPONENT_KEYS = {
         "publicMethods": [],
         "methods": [
             "_addMap",
+            "_syncHeldActions",
             "handleJoy"
         ],
         "events": [
@@ -720,6 +720,7 @@ export const COMPONENT_KEYS = {
     "LogicDirectionalMovement": {
         "properties": [
             "axis",
+            "pause",
             "speed"
         ],
         "publicProperties": [],
@@ -727,7 +728,6 @@ export const COMPONENT_KEYS = {
         "methods": [],
         "events": [
             "accelerate",
-            "component-added",
             "face",
             "go-down",
             "go-down-left",
@@ -782,6 +782,29 @@ export const COMPONENT_KEYS = {
         "hasGetAssetList": false,
         "dynamicEvents": false
     },
+    "LogicGravity": {
+        "properties": [
+            "gravity",
+            "maxVelocity",
+            "maxVelocityX",
+            "maxVelocityY",
+            "xGravity",
+            "yGravity"
+        ],
+        "publicProperties": [],
+        "publicMethods": [],
+        "methods": [],
+        "events": [
+            "fall",
+            "glide",
+            "gravitate",
+            "handle-logic",
+            "hit-solid",
+            "hover"
+        ],
+        "hasGetAssetList": false,
+        "dynamicEvents": false
+    },
     "LogicImpactLaunch": {
         "properties": [
             "accelerationX",
@@ -792,14 +815,30 @@ export const COMPONENT_KEYS = {
         ],
         "publicProperties": [],
         "publicMethods": [],
-        "methods": [
-            "attachMover"
-        ],
+        "methods": [],
         "events": [
-            "component-added",
             "handle-logic",
             "hit-solid",
             "impact-launch"
+        ],
+        "hasGetAssetList": false,
+        "dynamicEvents": false
+    },
+    "LogicJump": {
+        "properties": [
+            "velocity",
+            "velocityCapRatio",
+            "velocityX",
+            "velocityY"
+        ],
+        "publicProperties": [],
+        "publicMethods": [],
+        "methods": [],
+        "events": [
+            "air-jump",
+            "handle-logic",
+            "hit-solid",
+            "jump"
         ],
         "hasGetAssetList": false,
         "dynamicEvents": false
@@ -1065,16 +1104,14 @@ export const COMPONENT_KEYS = {
         "publicProperties": [
             "drag",
             "friction",
-            "gravity",
-            "jump",
             "maxMagnitude",
             "maxMagnitudeDelta",
             "movers",
-            "reorientVelocities",
-            "speed"
+            "reorientVelocities"
         ],
         "publicMethods": [
             "addMover",
+            "impulse",
             "removeMover"
         ],
         "methods": [],

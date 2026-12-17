@@ -8,16 +8,14 @@ export interface MoverContribution extends ComponentContribution {
     props: {
     drag?: unknown;
     friction?: unknown;
-    gravity?: unknown;
-    jump?: unknown;
     maxMagnitude?: unknown;
     maxMagnitudeDelta?: unknown;
     movers?: unknown;
     reorientVelocities?: unknown;
-    speed?: unknown;
     };
     methods: {
     addMover?: (...args: never[]) => unknown;
+    impulse?: (...args: never[]) => unknown;
     removeMover?: (...args: never[]) => unknown;
     };
     events: {

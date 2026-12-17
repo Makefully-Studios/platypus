@@ -122,6 +122,20 @@ describe('Vector', () => {
         a.subtractVector(b);
         expect(a.x).toBe(1);
 
+        a.subtract(b);
+        expect(a.x).toBe(-3);
+        a.add(b);
+
+        a.subtract(1, 1, 1);
+        expect(a.x).toBe(0);
+        a.add(1, 1, 1);
+
+        a.subtractPoint({x: 1, y: 2, z: 3});
+        expect(a.x).toBe(0);
+        expect(a.y).toBe(0);
+        expect(a.z).toBe(0);
+        a.add(1, 2, 3);
+
         expect(a.dot(b)).toBe(32);
 
         a.scale(3, 2);

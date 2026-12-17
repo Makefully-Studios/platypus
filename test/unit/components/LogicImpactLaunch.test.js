@@ -1,4 +1,4 @@
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {beforeEach, describe, expect, it} from 'vitest';
 import {createComponentOwner, installPlatypusGlobal} from '../helpers/componentOwner.js';
 import LogicImpactLaunch from '../../../src/components/LogicImpactLaunch.js';
 import Vector from '../../../src/Vector.js';
@@ -8,31 +8,40 @@ describe('LogicImpactLaunch', () => {
         installPlatypusGlobal();
     });
 
-    it('destroys safely when Mover was never available', () => {
-        const owner = createComponentOwner();
+    it('destroys safely', () => {
+        const owner = createComponentOwner({
+            dx: 0,
+            dy: 0,
+            velocity: Vector.setUp()
+        });
         const component = new LogicImpactLaunch(owner, {});
 
-        owner.triggerEvent('component-added', component);
-
-        expect(platypus.debug.warn).toHaveBeenCalled();
         expect(() => component.destroy()).not.toThrow();
         expect(component.vector).toBeNull();
     });
 
-    it('attaches to Mover and clears vector on destroy', () => {
+    it('impulses velocity on impact-launch', () => {
         const owner = createComponentOwner({
-            addMover: vi.fn(() => ({
-                velocity: Vector.setUp()
-            }))
+            x: 0,
+            y: 0,
+            dx: 0,
+            dy: 0
         });
-        const component = new LogicImpactLaunch(owner, {});
 
-        owner.triggerEvent('component-added', component);
+        Vector.assign(owner, 'velocity', 'dx', 'dy', 'dz');
+        const component = new LogicImpactLaunch(owner, {
+            accelerationX: -0.3,
+            accelerationY: -0.8,
+            flipX: true
+        });
 
-        expect(owner.addMover).toHaveBeenCalled();
-        expect(component.direction).toBeTruthy();
+        owner.triggerEvent('impact-launch', {x: 10, y: 0});
+        owner.triggerEvent('handle-logic', {delta: 16});
+
+        expect(owner.dx).toBe(-0.3);
+        expect(owner.dy).toBe(-0.8);
+        expect(component.state.get('stunned')).toBe(true);
+
         component.destroy();
-        expect(component.vector).toBeNull();
-        expect(component.direction).toBeNull();
     });
 });

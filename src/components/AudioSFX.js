@@ -491,13 +491,16 @@ export default createComponentClass(/** @lends platypus.components.AudioSFX.prot
         },
             
         "set-volume": function (volume, soundId = '') {
+            if (typeof volume !== 'number' || !Number.isFinite(volume)) {
+                return;
+            }
             const
                 handler = (clip) => {
                     if (clip) {
                         clip.volume = volume * this.player.volume;
                     }
                 };
-            
+
             if (soundId) {
                 this.handleClip(soundId, handler);
             } else {

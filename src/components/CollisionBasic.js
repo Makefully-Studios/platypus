@@ -728,7 +728,8 @@ export default createComponentClass(/** @lends platypus.components.CollisionBasi
         },
         
         "orientation-updated": function (matrix) {
-            if (!this.ignoreOrientation) {
+            // Spin notifications without a matrix must not scale the shape by undefined.
+            if (!this.ignoreOrientation && Array.isArray(matrix)) {
                 for (let i = 0; i < this.shapes.length; i++) {
                     this.shapes[i].multiply(matrix);
                 }

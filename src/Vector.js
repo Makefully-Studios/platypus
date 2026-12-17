@@ -459,6 +459,41 @@ export default (function () {
     };
     
     /**
+     * Subtracts the given components from this vector.
+     *
+     * @method platypus.Vector#subtract
+     * @param x {number|Array|Vector|Object} The x component, an array or Vector, or a point-like `{x, y, z}`.
+     * @param [y] {number} The y component, or the dimension limit when the first argument is a Vector/array.
+     * @param [z] {number} The z component.
+     * @chainable
+     */
+    proto.subtract = function (x, y, z) {
+        let subMatrix = x,
+            limit = 0;
+
+        if (!Array.isArray(subMatrix)) {
+            if (subMatrix instanceof Vector) {
+                subMatrix = subMatrix.matrix;
+                limit = y || this.matrix.length;
+            } else if (subMatrix && (typeof subMatrix.x === 'number') && (typeof subMatrix.y === 'number')) {
+                subMatrix = [subMatrix.x || 0, subMatrix.y || 0, subMatrix.z || 0];
+                limit = this.matrix.length;
+            } else {
+                subMatrix = [x || 0, y || 0, z || 0];
+                limit = this.matrix.length;
+            }
+        } else {
+            limit = y || this.matrix.length;
+        }
+
+        for (let q = 0; q < limit; q++) {
+            this.matrix[q] -= subMatrix[q] || 0;
+        }
+
+        return this;
+    };
+
+    /**
      * Subtracts the given vector from this vector.
      *
      * @method platypus.Vector#subtractVector
@@ -466,13 +501,18 @@ export default (function () {
      * @chainable
      */
     proto.subtractVector = function (otherVector, dimensions) {
-        const
-            inv = otherVector.getInverse();
+        return this.subtract(otherVector, dimensions);
+    };
 
-        this.add(inv, dimensions);
-        inv.recycle();
-
-        return this;
+    /**
+     * Subtracts a point-like object (`{x, y, z}`) from this vector.
+     *
+     * @method platypus.Vector#subtractPoint
+     * @param point {Object} Object with numeric `x` / `y` and optional `z`.
+     * @chainable
+     */
+    proto.subtractPoint = function (point) {
+        return this.subtract(point);
     };
 
     /**

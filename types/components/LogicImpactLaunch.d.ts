@@ -12,7 +12,6 @@ export interface LogicImpactLaunchContribution extends ComponentContribution {
         // none
     };
     events: {
-    "component-added": unknown;
     "handle-logic": unknown;
     "hit-solid": unknown;
     "impact-launch": unknown;
