@@ -106,7 +106,7 @@ When `package.json` **version** changes on `main`, [.github/workflows/release.ym
 * Wild Kratts [Monkey Mayhem](https://pbskids.org/wildkratts/games/monkey-mayhem/)
 * Wild Kratts [Amazin' Amazon](https://pbskids.org/games/play/amazin-amazon/104704)
 * Dinosaur Train [Fossil Finder](https://pbskids.org/games/play/fossil-finder/84)
-* Dinosaur Train [Station Race](https://pbskids.org/games/play/station-race/85)
+* Dinosaur Train [Rail Rally](https://pbskids.org/games/play/rail-rally/85)
 * Alma's Way [Alma Dominoes](https://pbskids.org/games/play/alma-dominoes/1679821)
 * Alma's Way [Alma Train](https://pbskids.org/games/play/alma-train-game/672538)
 * Alma's Way [Boom Boom Bah](https://pbskids.org/games/play/boom-boom-bah/806275)
